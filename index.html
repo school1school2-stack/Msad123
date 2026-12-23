@@ -38,9 +38,21 @@
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 8px; }
         ::-webkit-scrollbar-thumb { background: #6366f1; border-radius: 8px; }
+        /* طبقة الورق المتناثر الاحتفالي */
+        #confettiCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9999;
+        }
     </style>
 </head>
 <body class="p-3 sm:p-6">
+
+    <!-- لوحة الورق المتناثر للاحتفال بالإجابات الصحيحة -->
+    <canvas id="confettiCanvas"></canvas>
 
     <!-- حاوية التطبيق الرئيسية -->
     <div class="max-w-4xl mx-auto">
@@ -61,6 +73,9 @@
                     </div>
                 </div>
                 <div class="flex items-center gap-2 shrink-0">
+                    <button id="soundToggleBtn" onclick="toggleSound()" class="bg-indigo-100 hover:bg-indigo-200 text-indigo-800 font-bold text-sm px-3.5 py-2.5 rounded-xl transition" title="تفعيل أو كتم المؤثرات الصوتية">
+                        🔊
+                    </button>
                     <button onclick="openMapModal()" class="bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm px-4 py-2.5 rounded-xl shadow-md transition flex items-center gap-2">
                         <span>🗺️</span>
                         <span>خريطة الأسئلة</span>
@@ -153,29 +168,7 @@
             </div>
             <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mb-2">تقرير التدريب الذاتي</h2>
             <p class="text-slate-600 font-medium mb-6">مراجعة مستواك في أسئلة الكفايات اللغوية (1)</p>
-
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
-                <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-4">
-                    <div class="text-2xl font-black text-indigo-700" id="sumAnswered">0</div>
-                    <div class="text-xs font-bold text-slate-600 mt-1">تم حلّه من 70</div>
-                </div>
-                <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4">
-                    <div class="text-2xl font-black text-emerald-700" id="sumCorrect">0</div>
-                    <div class="text-xs font-bold text-slate-600 mt-1">إجابات صحيحة</div>
-                </div>
-                <div class="bg-rose-50 border border-rose-200 rounded-2xl p-4">
-                    <div class="text-2xl font-black text-rose-700" id="sumWrong">0</div>
-                    <div class="text-xs font-bold text-slate-600 mt-1">إجابات خاطئة</div>
-                </div>
-                <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4">
-                    <div class="text-2xl font-black text-amber-700" id="sumPercent">0%</div>
-                    <div class="text-xs font-bold text-slate-600 mt-1">نسبة الإتقان</div>
-                </div>
-            </div>
-
-            <p id="sumMessage" class="text-base font-bold text-slate-700 bg-slate-100 rounded-2xl p-4 mb-6"></p>
-
-            <div class="flex flex-wrap items-center justify-center gap-3">
+            <div class="flex flex-wrap items-center justify-center gap-3 mb-6">
                 <button onclick="openMapModal()" class="px-6 py-3 rounded-xl font-bold bg-amber-500 hover:bg-amber-600 text-white shadow-md transition">
                     🗺️ مراجعة الأسئلة الخاطئة
                 </button>
@@ -185,6 +178,28 @@
                 <button onclick="confirmRestart()" class="px-6 py-3 rounded-xl font-bold bg-slate-200 hover:bg-slate-300 text-slate-800 transition">
                     🔄 بدء تدريب جديد
                 </button>
+            </div>
+
+            <!-- قسم ملخص الإجابات الصحيحة والخاطئة مع التغذية الراجعة -->
+            <div class="mt-6 pt-6 border-t-2 border-slate-200 text-right">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                    <div>
+                        <h3 class="text-xl font-black text-slate-900">📋 ملخص إجاباتك والتغذية الراجعة</h3>
+                        <p class="text-xs sm:text-sm text-slate-500 font-bold">راجع إجاباتك وتعلّم من الشرح التوضيحي لكل سؤال</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" id="filterAllBtn" onclick="renderReviewList('all')" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 text-white shadow transition">
+                            الكل
+                        </button>
+                        <button type="button" id="filterWrongBtn" onclick="renderReviewList('wrong')" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-rose-100 text-rose-800 hover:bg-rose-200 transition">
+                            ❌ الخاطئة فقط
+                        </button>
+                        <button type="button" id="filterCorrectBtn" onclick="renderReviewList('correct')" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-100 text-emerald-800 hover:bg-emerald-200 transition">
+                            ✅ الصحيحة فقط
+                        </button>
+                    </div>
+                </div>
+                <div id="reviewListContainer" class="space-y-3 max-h-[55vh] overflow-y-auto pl-1"></div>
             </div>
         </section>
 
@@ -322,19 +337,175 @@
         // حالة التدريب
         let currentIndex = 0;
         let userAnswers = {}; // { index: selectedOptionIndex أو true/false }
+        let soundEnabled = true;
+        let audioCtx = null;
+        let confettiParticles = [];
+        let confettiAnimId = null;
 
         const letters = ["أ", "ب", "ج", "د"];
 
-        function loadState() {
+        function getAudioCtx() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) audioCtx = new AudioContextClass();
+            }
+            if (audioCtx && audioCtx.state === "suspended") {
+                audioCtx.resume().catch(() => {});
+            }
+            return audioCtx;
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const btn = document.getElementById("soundToggleBtn");
+            if (btn) btn.textContent = soundEnabled ? "🔊" : "🔇";
+        }
+
+        /* صوت تصفيق + نغمة تشجيعية عند الإجابة الصحيحة */
+        function playApplauseSound() {
+            if (!soundEnabled) return;
             try {
-                const saved = localStorage.getItem("kifayat_practice_70_v1");
-                if (saved) userAnswers = JSON.parse(saved);
+                const ctx = getAudioCtx();
+                if (!ctx) return;
+                const now = ctx.currentTime;
+
+                // نغمة فوز مشرقة
+                [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = "triangle";
+                    osc.frequency.setValueAtTime(freq, now + i * 0.06);
+                    gain.gain.setValueAtTime(0.08, now + i * 0.06);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.25);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now + i * 0.06);
+                    osc.stop(now + i * 0.06 + 0.26);
+                });
+
+                // محاكاة صوت التصفيق (عدة صفقات متتابعة من الضوضاء المفلترة)
+                const bufferSize = Math.floor(ctx.sampleRate * 0.07);
+                const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+                const output = noiseBuffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    output[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.018));
+                }
+
+                for (let c = 0; c < 14; c++) {
+                    const start = now + c * 0.055 + Math.random() * 0.03;
+                    const src = ctx.createBufferSource();
+                    src.buffer = noiseBuffer;
+
+                    const filter = ctx.createBiquadFilter();
+                    filter.type = "bandpass";
+                    filter.frequency.value = 1100 + Math.random() * 900;
+                    filter.Q.value = 1.4;
+
+                    const gain = ctx.createGain();
+                    gain.gain.setValueAtTime(0.18 + Math.random() * 0.1, start);
+                    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.065);
+
+                    src.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(ctx.destination);
+                    src.start(start);
+                }
             } catch (e) {}
+        }
+
+        /* صوت تنبيه لطيف عند الإجابة الخاطئة */
+        function playWrongSound() {
+            if (!soundEnabled) return;
+            try {
+                const ctx = getAudioCtx();
+                if (!ctx) return;
+                const now = ctx.currentTime;
+                [240, 190].forEach((freq, i) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = "sawtooth";
+                    osc.frequency.setValueAtTime(freq, now + i * 0.14);
+                    gain.gain.setValueAtTime(0.07, now + i * 0.14);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.14 + 0.18);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now + i * 0.14);
+                    osc.stop(now + i * 0.14 + 0.19);
+                });
+            } catch (e) {}
+        }
+
+        /* إطلاق ورق ملوّن متناثر (Confetti) عند الإجابة الصحيحة */
+        function launchConfetti() {
+            const canvas = document.getElementById("confettiCanvas");
+            if (!canvas) return;
+            const ctx = canvas.getContext("2d");
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const colors = ["#10b981", "#f59e0b", "#6366f1", "#ec4899", "#3b82f6", "#fbbf24", "#14b8a6"];
+            for (let i = 0; i < 90; i++) {
+                confettiParticles.push({
+                    x: canvas.width * (0.2 + Math.random() * 0.6),
+                    y: canvas.height * 0.35,
+                    vx: (Math.random() - 0.5) * 14,
+                    vy: -Math.random() * 14 - 5,
+                    size: 6 + Math.random() * 6,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    angle: Math.random() * Math.PI * 2,
+                    spin: (Math.random() - 0.5) * 0.25,
+                    gravity: 0.35,
+                    life: 1
+                });
+            }
+
+            if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
+
+            function animate() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                confettiParticles = confettiParticles.filter(p => p.life > 0.02 && p.y < canvas.height + 30);
+
+                confettiParticles.forEach(p => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += p.gravity;
+                    p.angle += p.spin;
+                    p.life -= 0.011;
+
+                    ctx.save();
+                    ctx.globalAlpha = Math.max(0, p.life);
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate(p.angle);
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65);
+                    ctx.restore();
+                });
+
+                if (confettiParticles.length > 0) {
+                    confettiAnimId = requestAnimationFrame(animate);
+                } else {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    confettiAnimId = null;
+                }
+            }
+            animate();
         }
 
         function saveState() {
             try {
                 localStorage.setItem("kifayat_practice_70_v1", JSON.stringify(userAnswers));
+            } catch (e) {}
+        }
+
+        function loadState() {
+            try {
+                const saved = localStorage.getItem("kifayat_practice_70_v1");
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (parsed && typeof parsed === "object") {
+                        userAnswers = parsed;
+                    }
+                }
             } catch (e) {}
         }
 
@@ -445,8 +616,18 @@
 
         function selectAnswer(val) {
             if (userAnswers[currentIndex] !== undefined) return;
+            const q = questionsData[currentIndex];
+            const isCorrect = val === q.ans;
             userAnswers[currentIndex] = val;
             saveState();
+
+            if (isCorrect) {
+                playApplauseSound();
+                launchConfetti();
+            } else {
+                playWrongSound();
+            }
+
             renderCurrentQuestion();
         }
 
@@ -521,6 +702,80 @@
             else if (pct >= 75) msg = "👏 مستوى جيد جداً! راجع الأسئلة الحمراء من خريطة الأسئلة لتثبيت المعلومة.";
             else if (pct >= 50) msg = "👍 بداية طيبة! يُنصح بمراجعة الأخطاء وإعادة المحاولة.";
             document.getElementById("sumMessage").textContent = msg;
+
+            renderReviewList("all");
+        }
+
+        /* عرض قائمة ملخص الإجابات مع التغذية الراجعة وأزرار التصفية */
+        function renderReviewList(filter = "all") {
+            const container = document.getElementById("reviewListContainer");
+            if (!container) return;
+
+            const btnAll = document.getElementById("filterAllBtn");
+            const btnWrong = document.getElementById("filterWrongBtn");
+            const btnCorrect = document.getElementById("filterCorrectBtn");
+            if (btnAll && btnWrong && btnCorrect) {
+                btnAll.className = filter === "all"
+                    ? "px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 text-white shadow transition"
+                    : "px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition";
+                btnWrong.className = filter === "wrong"
+                    ? "px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-rose-600 text-white shadow transition"
+                    : "px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-rose-100 text-rose-800 hover:bg-rose-200 transition";
+                btnCorrect.className = filter === "correct"
+                    ? "px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 text-white shadow transition"
+                    : "px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-100 text-emerald-800 hover:bg-emerald-200 transition";
+            }
+
+            const formatAnswerText = (q, val) => {
+                if (q.type === "mcq") return q.opts[val] ?? "—";
+                return val === true ? "صح ( ✓ )" : (val === false ? "خطأ ( ✗ )" : "—");
+            };
+
+            const items = [];
+            questionsData.forEach((q, idx) => {
+                const uVal = userAnswers[idx];
+                if (uVal === undefined) return;
+                const isCorrect = uVal === q.ans;
+                if (filter === "wrong" && isCorrect) return;
+                if (filter === "correct" && !isCorrect) return;
+                items.push({ q, idx, uVal, isCorrect });
+            });
+
+            if (items.length === 0) {
+                container.innerHTML = `<div class="p-6 text-center text-slate-500 font-bold bg-slate-50 rounded-2xl border border-slate-200">لا توجد أسئلة مطابقة لهذا التصنيف حالياً.</div>`;
+                return;
+            }
+
+            container.innerHTML = items.map(({ q, idx, uVal, isCorrect }) => `
+                <div class="p-4 rounded-2xl border-2 ${isCorrect ? 'bg-emerald-50/70 border-emerald-300' : 'bg-rose-50/70 border-rose-300'}">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <div class="flex items-center gap-2">
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-black ${isCorrect ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}">
+                                سؤال ${idx + 1}
+                            </span>
+                            <span class="text-xs font-bold text-slate-600 bg-white/80 px-2.5 py-0.5 rounded-full">الوحدة ${q.unit}</span>
+                        </div>
+                        <span class="text-xs font-extrabold ${isCorrect ? 'text-emerald-700' : 'text-rose-700'}">
+                            ${isCorrect ? '✅ إجابة صحيحة' : '❌ إجابة خاطئة'}
+                        </span>
+                    </div>
+                    <p class="font-extrabold text-slate-900 text-sm sm:text-base mb-2 leading-relaxed">${q.q}</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs sm:text-sm mb-2">
+                        <div class="bg-white/90 rounded-xl p-2.5 border ${isCorrect ? 'border-emerald-200 text-emerald-900' : 'border-rose-200 text-rose-900'}">
+                            <span class="font-bold block text-slate-500 text-xs">إجابتك:</span>
+                            <span class="font-extrabold">${formatAnswerText(q, uVal)}</span>
+                        </div>
+                        ${!isCorrect ? `
+                        <div class="bg-emerald-50 rounded-xl p-2.5 border border-emerald-300 text-emerald-900">
+                            <span class="font-bold block text-emerald-700 text-xs">الإجابة الصحيحة:</span>
+                            <span class="font-extrabold">${formatAnswerText(q, q.ans)}</span>
+                        </div>` : ''}
+                    </div>
+                    <div class="text-xs sm:text-sm font-medium text-slate-700 bg-white/80 rounded-xl p-2.5 border border-slate-200">
+                        <strong class="text-indigo-700">💡 التغذية الراجعة:</strong> ${q.exp}
+                    </div>
+                </div>
+            `).join("");
         }
 
         function resumeQuiz() {
