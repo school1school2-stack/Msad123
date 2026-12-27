@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>منصة التدريب والمراجعة الذكية - الكفايات اللغوية (1) | 70 سؤالاً</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #312e81 100%);
+            min-height: 100vh;
+            color: #1e293b;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.35);
+        }
+        .opt-btn {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .opt-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(79, 70, 229, 0.14);
+        }
+        .fade-in {
+            animation: fadeIn 0.25s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* شريط تمرير أنيق لخريطة الأسئلة */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 8px; }
+        ::-webkit-scrollbar-thumb { background: #6366f1; border-radius: 8px; }
+        /* طبقة الورق المتناثر الاحتفالي */
+        #confettiCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9999;
+        }
+    </style>
+</head>
+<body class="p-3 sm:p-6">
+
+    <!-- لوحة الورق المتناثر للاحتفال بالإجابات الصحيحة -->
+    <canvas id="confettiCanvas"></canvas>
+
+    <!-- حاوية التطبيق الرئيسية -->
+    <div class="max-w-4xl mx-auto">
+
+        <!-- ترويسة تدريب عصرية مختلفة تماماً عن كليشة الاختبار الرسمي -->
+        <header class="glass-card rounded-3xl p-5 sm:p-6 mb-5 shadow-2xl border-b-4 border-indigo-500">
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div class="flex items-center gap-4 text-center sm:text-right">
+                    <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-600 to-purple-600 text-white flex items-center justify-center text-2xl shadow-lg shrink-0">
+                        🚀
+                    </div>
+                    <div>
+                        <span class="inline-block bg-indigo-100 text-indigo-700 text-xs font-extrabold px-3 py-1 rounded-full mb-1">
+                            بنك الأسئلة الشامل — الكفايات اللغوية (1)
+                        </span>
+                        <h1 class="text-xl sm:text-2xl font-black text-slate-900">تحدّي الـ 200 سؤال في الكفايات اللغوية (1)</h1>
+                        <p class="text-sm text-slate-500 font-medium">140 سؤال اختيار من متعدد • 60 سؤال صح وخطأ • أسئلة شاملة ومختلطة</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button id="soundToggleBtn" onclick="toggleSound()" class="bg-indigo-100 hover:bg-indigo-200 text-indigo-800 font-bold text-sm px-3.5 py-2.5 rounded-xl transition" title="تفعيل أو كتم المؤثرات الصوتية">
+                        🔊
+                    </button>
+                    <button onclick="openMapModal()" class="bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm px-4 py-2.5 rounded-xl shadow-md transition flex items-center gap-2">
+                        <span>🗺️</span>
+                        <span>خريطة الأسئلة</span>
+                    </button>
+                    <button onclick="confirmRestart()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-sm px-3.5 py-2.5 rounded-xl transition" title="إعادة التدريب من البداية">
+                        🔄
+                    </button>
+                </div>
+            </div>
+
+            <!-- شريط التقدم والإحصاءات الحية -->
+            <div class="mt-5 pt-4 border-t border-slate-200">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-bold mb-2">
+                    <div class="flex items-center gap-3">
+                        <span class="text-indigo-700">الإنجاز: <span id="statAnswered">0</span> / <span id="statTotal">200</span></span>
+                        <span class="text-emerald-600">✅ صحيح: <span id="statCorrect">0</span></span>
+                        <span class="text-rose-600">❌ خطأ: <span id="statWrong">0</span></span>
+                    </div>
+                    <span id="progressPct" class="bg-indigo-50 text-indigo-700 px-2.5 py-0.5 rounded-full">0%</span>
+                </div>
+                <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden">
+                    <div id="progressBar" class="h-full bg-gradient-to-l from-indigo-500 via-purple-500 to-emerald-500 transition-all duration-300" style="width: 0%;"></div>
+                </div>
+            </div>
+        </header>
+
+        <!-- أزرار تصفية سريع بين الأقسام -->
+        <div class="flex flex-wrap items-center justify-center gap-2 mb-4">
+            <button onclick="jumpToIndex(0)" id="tabMcq" class="px-4 py-2 rounded-xl font-bold text-sm transition bg-white text-indigo-700 shadow-md border-2 border-indigo-500">
+                القسم الأول: اختيار من متعدد (1 - 140)
+            </button>
+            <button onclick="jumpToIndex(140)" id="tabTf" class="px-4 py-2 rounded-xl font-bold text-sm transition bg-white/80 text-slate-700 hover:bg-white shadow">
+                القسم الثاني: صح أم خطأ (141 - 200)
+            </button>
+            <button onclick="showSummaryScreen()" class="px-4 py-2 rounded-xl font-bold text-sm transition bg-emerald-500 hover:bg-emerald-600 text-white shadow">
+                📊 عرض النتيجة والتقرير
+            </button>
+        </div>
+
+        <!-- بطاقة عرض السؤال الحالي -->
+        <main id="quizCard" class="glass-card rounded-3xl p-5 sm:p-8 shadow-2xl fade-in">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+                <div class="flex items-center gap-2">
+                    <span id="qBadge" class="bg-indigo-600 text-white text-xs sm:text-sm font-extrabold px-3.5 py-1.5 rounded-full">
+                        سؤال 1 من 70
+                    </span>
+                    <span id="qUnitBadge" class="bg-purple-100 text-purple-800 text-xs font-bold px-3 py-1.5 rounded-full">
+                        الوحدة النحوية
+                    </span>
+                </div>
+                <span id="qTypeBadge" class="text-xs font-bold text-slate-500 bg-slate-100 px-3 py-1 rounded-full">
+                    اختيار من متعدد
+                </span>
+            </div>
+
+            <!-- نص السؤال -->
+            <h2 id="questionText" class="text-lg sm:text-2xl font-extrabold text-slate-900 leading-relaxed mb-6">
+                جاري تحميل السؤال...
+            </h2>
+
+            <!-- منطقة الخيارات -->
+            <div id="optionsContainer" class="grid grid-cols-1 gap-3"></div>
+
+            <!-- صندوق التغذية الراجعة والشرح الفوري -->
+            <div id="feedbackBox" class="hidden mt-5 p-4 rounded-2xl border-2 text-sm sm:text-base font-bold fade-in">
+                <div id="feedbackTitle" class="text-base sm:text-lg mb-1"></div>
+                <div id="feedbackDesc" class="font-medium text-slate-700 leading-relaxed"></div>
+            </div>
+
+            <!-- شريط التنقل السفلي -->
+            <div class="mt-7 pt-5 border-t border-slate-200 flex items-center justify-between gap-3">
+                <button id="prevBtn" onclick="prevQuestion()" class="px-5 py-3 rounded-xl font-bold text-sm sm:text-base bg-slate-200 hover:bg-slate-300 text-slate-800 transition disabled:opacity-40 disabled:cursor-not-allowed">
+                    ➡ السابق
+                </button>
+
+                <button onclick="openMapModal()" id="mapCountBtn" class="text-xs sm:text-sm font-bold text-indigo-600 hover:text-indigo-800 underline">
+                    عرض كل الأرقام (200)
+                </button>
+
+                <button id="nextBtn" onclick="nextQuestion()" class="px-6 py-3 rounded-xl font-bold text-sm sm:text-base bg-gradient-to-l from-indigo-600 to-purple-600 hover:brightness-110 text-white shadow-lg transition">
+                    التالي ⬅
+                </button>
+            </div>
+        </main>
+
+        <!-- شاشة التقرير النهائي -->
+        <section id="summaryScreen" class="hidden glass-card rounded-3xl p-6 sm:p-8 shadow-2xl text-center fade-in">
+            <div class="w-20 h-20 mx-auto rounded-full bg-gradient-to-br from-emerald-400 to-teal-600 text-white flex items-center justify-center text-4xl shadow-lg mb-4">
+                🏆
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mb-2">تقرير التدريب الذاتي</h2>
+            <p class="text-slate-600 font-medium mb-4" id="sumMessage">مراجعة مستواك في أسئلة الكفايات اللغوية (1)</p>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6 max-w-xl mx-auto">
+                <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-3">
+                    <div class="text-2xl font-black text-indigo-700" id="sumAnswered">0</div>
+                    <div class="text-xs font-bold text-slate-600">تم حلها</div>
+                </div>
+                <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3">
+                    <div class="text-2xl font-black text-emerald-700" id="sumCorrect">0</div>
+                    <div class="text-xs font-bold text-slate-600">صحيحة</div>
+                </div>
+                <div class="bg-rose-50 border border-rose-200 rounded-2xl p-3">
+                    <div class="text-2xl font-black text-rose-700" id="sumWrong">0</div>
+                    <div class="text-xs font-bold text-slate-600">خاطئة</div>
+                </div>
+                <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3">
+                    <div class="text-2xl font-black text-amber-700" id="sumPercent">0%</div>
+                    <div class="text-xs font-bold text-slate-600">النسبة</div>
+                </div>
+            </div>
+            <div class="flex flex-wrap items-center justify-center gap-3 mb-6">
+                <button onclick="openMapModal()" class="px-6 py-3 rounded-xl font-bold bg-amber-500 hover:bg-amber-600 text-white shadow-md transition">
+                    🗺️ مراجعة الأسئلة الخاطئة
+                </button>
+                <button onclick="resumeQuiz()" class="px-6 py-3 rounded-xl font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-md transition">
+                    ↩ العودة للأسئلة
+                </button>
+                <button onclick="confirmRestart()" class="px-6 py-3 rounded-xl font-bold bg-slate-200 hover:bg-slate-300 text-slate-800 transition">
+                    🔄 بدء تدريب جديد
+                </button>
+            </div>
+
+            <!-- قسم ملخص الإجابات الصحيحة والخاطئة مع التغذية الراجعة -->
+            <div class="mt-6 pt-6 border-t-2 border-slate-200 text-right">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                    <div>
+                        <h3 class="text-xl font-black text-slate-900">📋 ملخص إجاباتك والتغذية الراجعة</h3>
+                        <p class="text-xs sm:text-sm text-slate-500 font-bold">راجع إجاباتك وتعلّم من الشرح التوضيحي لكل سؤال</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" id="filterAllBtn" onclick="renderReviewList('all')" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 text-white shadow transition">
+                            الكل
+                        </button>
+                        <button type="button" id="filterWrongBtn" onclick="renderReviewList('wrong')" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-rose-100 text-rose-800 hover:bg-rose-200 transition">
+                            ❌ الخاطئة فقط
+                        </button>
+                        <button type="button" id="filterCorrectBtn" onclick="renderReviewList('correct')" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-100 text-emerald-800 hover:bg-emerald-200 transition">
+                            ✅ الصحيحة فقط
+                        </button>
+                    </div>
+                </div>
+                <div id="reviewListContainer" class="space-y-3 max-h-[55vh] overflow-y-auto pl-1"></div>
+            </div>
+        </section>
+
+        <!-- تذييل بسيط -->
+        <footer class="text-center text-white/75 text-xs font-medium mt-6">
+            منصة تدريب إلكترونية حرة لطلاب الصف الأول الثانوي • الكفايات اللغوية (1)
+        </footer>
+    </div>
+
+    <!-- نافذة خريطة الأسئلة (1 - 200) -->
+    <div id="mapModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl max-h-[88vh] flex flex-col">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-3 mb-3">
+                <div>
+                    <h3 class="text-lg sm:text-xl font-black text-slate-900">🗺️ خريطة الأسئلة (1 - 200)</h3>
+                    <p class="text-xs text-slate-500 font-bold">اضغط على أي رقم للانتقال المباشر إليه ومراجعته</p>
+                </div>
+                <button onclick="closeMapModal()" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-black">✕</button>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-center gap-3 text-xs font-bold mb-3 bg-slate-50 p-2 rounded-xl">
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-500 inline-block"></span> صحيح</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-rose-500 inline-block"></span> خطأ</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-slate-200 border border-slate-400 inline-block"></span> لم يُجب بعد</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-indigo-600 inline-block"></span> الحالي</span>
+            </div>
+
+            <div class="overflow-y-auto flex-1 pl-1">
+                <div id="mapMcqTitle" class="text-xs font-extrabold text-indigo-700 mb-2">القسم الأول: اختيار من متعدد (1 - 140)</div>
+                <div id="mapMcqGrid" class="grid grid-cols-5 sm:grid-cols-8 gap-2 mb-4"></div>
+
+                <div id="mapTfTitle" class="text-xs font-extrabold text-purple-700 mb-2">القسم الثاني: صح أم خطأ (141 - 200)</div>
+                <div id="mapTfGrid" class="grid grid-cols-5 sm:grid-cols-6 gap-2"></div>
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-slate-200 flex justify-end">
+                <button onclick="closeMapModal()" class="px-5 py-2 rounded-xl bg-slate-800 text-white font-bold text-sm">إغلاق</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة تأكيد إعادة التدريب (بديل عن confirm) -->
+    <div id="restartModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl">
+            <div class="text-4xl mb-2">🔄</div>
+            <h3 class="text-xl font-black text-slate-900 mb-2">إعادة التدريب من الصفر؟</h3>
+            <p class="text-sm text-slate-600 font-medium mb-5">سيتم مسح جميع إجاباتك الحالية والبدء من السؤال رقم 1.</p>
+            <div class="flex items-center justify-center gap-3">
+                <button onclick="restartQuiz()" class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm">نعم، ابدأ من جديد</button>
+                <button onclick="closeRestartModal()" class="px-5 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-sm">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* بنك مراجع وفق موضوعات المنهج في الصور المرفقة */
+        const modelsRegistry = {
+            practice70: {
+                title: "التدريب الأساسي (70 سؤالاً)",
+                mcqCount: 40,
+                data: [
+                    {"type": "mcq", "unit": "النحوية", "q": "في جملة (حضر المتسابقان)، إعراب المتسابقان:", "opts": ["فاعل منصوب بالياء", "نائب فاعل مرفوع بالواو", "فاعل مرفوع بالألف", "مبتدأ مرفوع بالألف"], "ans": 2, "exp": "هو من قام بالفعل، وهو مثنى."},
+                    {"type": "mcq", "unit": "الكتابية", "q": "عملية إعادة قراءة النص بعد كتابته لتصحيح الأخطاء الإملائية والنحوية تُسمّى:", "opts": ["التخطيط", "المراجعة والتنقيح", "العصف الذهني", "جمع الشواهد"], "ans": 1, "exp": "المراجعة والتنقيح تسبق الإخراج النهائي للموضوع."},
+                    {"type": "mcq", "unit": "النحوية", "q": "في جملة (الحديقتان جميلتان)، علامة رفع الخبر هي:", "opts": ["الضمة", "الواو", "الألف", "الياء"], "ans": 2, "exp": "لأنه مثنى."},
+                    {"type": "mcq", "unit": "النحوية", "q": "في (كأنّ النجومَ مصابيحُ)، تفيد كأنّ:", "opts": ["الترجي", "الاستدراك", "التمني", "التشبيه"], "ans": 3, "exp": "شُبِّهت النجوم بالمصابيح."},
+                    {"type": "mcq", "unit": "النحوية", "q": "ما علامة نصب المضارع في (جئت كي أرميَ الكرةَ)؟", "opts": ["الفتحة الظاهرة", "حذف النون", "الفتحة المقدرة", "حذف حرف العلة"], "ans": 0, "exp": "تظهر الفتحة على الياء في حالة النصب."},
+                    {"type": "mcq", "unit": "الإملائية", "q": "أي عبارة تصلح لتحديد أهداف فصل تعليمي؟", "opts": ["كان الجو جميلًا.", "انتهى الفصل السابق.", "يتوقع أن تحدد علامات الترقيم بعد هذا الدرس.", "المرفقات غير موجودة."], "ans": 2, "exp": "الأهداف توضح ما يتوقع من القارئ تحقيقه."},
+                    {"type": "mcq", "unit": "الكتابية", "q": "من سمات الأسلوب الجيد في الكتابة العربية:", "opts": ["الإطالة المملة", "استخدام كلمات غامضة", "الوضوح وسلامة اللغة وترابط الأفكار", "تكرار الجمل نفسها"], "ans": 2, "exp": "الوضوح والترابط والسلامة اللغوية أساس الكتابة الناجحة."},
+                    {"type": "mcq", "unit": "الكتابية", "q": "أين يضع الكاتب تفاصيل الفكرة الرئيسة في المقال؟", "opts": ["في فقرات العرض", "في التوقيع", "قبل عنوان المقال", "في بيانات المرسل"], "ans": 0, "exp": "العرض يشرح الأفكار في فقرات."},
+                    {"type": "mcq", "unit": "النحوية", "q": "في قولنا: (أمسى المطرُ غزيراً)، ما إعراب كلمة (غزيراً)؟", "opts": ["اسم أمسى مرفوع", "خبر أمسى منصوب وعلامة نصبه الفتحة", "مفعول به منصوب", "حال منصوب"], "ans": 1, "exp": "أمسى من أخوات كان، تنصب الخبر ويُسمى خبرها."},
+                    {"type": "mcq", "unit": "القرائية", "q": "ما الذي يحدد موعد المراجعة اللاحقة؟", "opts": ["موعد الاختبار أو الحاجة إلى استخدام المعلومة", "مكان عنوان الصفحة", "عدد ألوان الكتاب", "اسم المؤلف فقط"], "ans": 0, "exp": "وقت المراجعة يرتبط بموعد استخدام المعلومات."},
+                    {"type": "mcq", "unit": "القرائية", "q": "ما الهدف من (قراءة الفهرس) قبل البدء بقراءة الكتاب؟", "opts": ["حفظ أرقام الصفحات فقط", "التعرف السريع على محتويات الكتاب وموضوعاته الرئيسة", "معرفة عدد الكلمات في كل سطر", "تحسين سرعة النطق"], "ans": 1, "exp": "الفهرس يعطي القارئ تصوراً سريعاً عن بنية الكتاب."},
+                    {"type": "mcq", "unit": "النحوية", "q": "في جملة: (لن يهملَ المؤمنون الصلاةَ)، الفعل (يهملَ) منصوب وعلامة نصبه:", "opts": ["الفتحة الظاهرة", "حذف النون", "الكسرة", "السكون"], "ans": 0, "exp": "الفعل المضارع صحيح الآخر ومفرد يُنصب بالفتحة الظاهرة."},
+                    {"type": "mcq", "unit": "القرائية", "q": "ما الإجراء المناسب في خطوة (أجب)؟", "opts": ["إغلاق الكتاب واسترجاع الإجابات من الذاكرة", "اختيار عنوان جديد", "نسخ الإجابات بالنظر إلى الكتاب", "تصفح الفهرس"], "ans": 0, "exp": "الإجابة تسترجع من الذاكرة للتحقق من الاستيعاب."},
+                    {"type": "mcq", "unit": "الإملائية", "q": "أين يوضع العنوان الرئيس بحسب أعراف الكتابة؟", "opts": ["داخل القوسين", "آخر الفقرة", "وسط أعلى الصفحة", "الهامش السفلي"], "ans": 2, "exp": "العنوان الرئيس في أعلى الصفحة ويتوسطها."},
+                    {"type": "mcq", "unit": "الكتابية", "q": "أي مقدمة أنسب لموضوع عن القراءة؟", "opts": ["هذه نتائج لا صلة لها بالموضوع.", "أولًا التوقيع والمرفقات.", "تفتح القراءة أمامنا أبواب المعرفة؛ فكيف نجعلها عادة يومية؟", "وفي النهاية انتهى الموضوع."], "ans": 2, "exp": "المقدمة تمهد للموضوع بأسلوب جذاب."},
+                    {"type": "mcq", "unit": "النحوية", "q": "الحرف الناسخ الذي يفيد (الاستدراك) في قولنا: (الجو حارٌ لكنَّ الماءَ باردٌ) هو:", "opts": ["إنّ", "كأنّ", "لكنّ", "لعلّ"], "ans": 2, "exp": "(لكنّ) تفيد الاستدراك لمنع الفهم الخاطئ."},
+                    {"type": "mcq", "unit": "الكتابية", "q": "كيف تكون لغة الرسالة الرسمية؟", "opts": ["قائمة على حوار الشخصيات", "واضحة موجزة ورسمية", "غامضة ومطولة", "مليئة بالخيال القصصي"], "ans": 1, "exp": "الوضوح والإيجاز والرسمية سمات الرسالة الإدارية."},
+                    {"type": "mcq", "unit": "القرائية", "q": "تحديد مكان الفهارس والملاحق وأطول الموضوعات يتعلق بأي عملية تمهيدية؟", "opts": ["كتابة الخاتمة", "الإجابة من الذاكرة", "أخذ فكرة عن بنية الكتاب", "التسميع"], "ans": 2, "exp": "هذه العناصر توضح بنية الكتاب."},
+                    {"type": "mcq", "unit": "النحوية", "q": "أي جملة بنيت للمجهول؟", "opts": ["يفتحُ الحارسُ البابَ.", "البابُ مفتوحٌ.", "فُتِحَ البابُ.", "فَتَحَ الحارسُ البابَ."], "ans": 2, "exp": "فيها فعل ماض مبني للمجهول ونائب فاعل."},
+                    {"type": "mcq", "unit": "القرائية", "q": "أفضل استراتيجية لتلخيص نص طويل مليء بالتفاصيل المتشعبة هي:", "opts": ["نسخ النص كاملاً", "تجاهل العناوين", "استخدام خريطة المفاهيم أو شجرة الذاكرة", "قراءة الكلمات الأخيرة فقط"], "ans": 2, "exp": "خرائط المفاهيم تختصر العلاقات والأفكار بصرياً."},
+                    {"type": "mcq", "unit": "الكتابية", "q": "كيف يتحقق تسلسل الأفكار؟", "opts": ["تتقدم النتائج بلا سياق دائمًا", "يتنقل الكاتب بينها عشوائيًا", "تكرر كل فقرة الفكرة نفسها حرفيًا", "تمهد كل فكرة لما بعدها وتكمل سابقتها"], "ans": 3, "exp": "الترابط المنطقي أو الزمني يحقق التسلسل."},
+                    {"type": "mcq", "unit": "الكتابية", "q": "بعد عرض حقائق التقرير، ماذا تتضمن خاتمته؟", "opts": ["عقدة قصصية جديدة", "النتائج والتوصيات", "عنوانًا غير مرتبط", "حوارًا خياليًا"], "ans": 1, "exp": "تختتم التقارير بالنتائج والتوصيات."},
+                    {"type": "mcq", "unit": "النحوية", "q": "أدخل (إنّ) على (الجوُّ معتدلٌ)، واختر الجملة الصحيحة:", "opts": ["إنّ الجوُّ معتدلًا.", "إنّ الجوُّ معتدلٌ.", "إنّ الجوَّ معتدلٌ.", "إنّ الجوَّ معتدلًا."], "ans": 2, "exp": "إنّ تنصب الاسم وترفع الخبر."},
+                    {"type": "mcq", "unit": "النحوية", "q": "عند تحويل جملة: (يَشرحُ المعلمُ القاعدةَ) إلى المبني للمجهول تصبح:", "opts": ["شُرِحَت القاعدةُ", "تُشرَحُ القاعدةُ", "يَشرَحُ القاعدةُ", "تُشرَحُ القاعدةَ"], "ans": 1, "exp": "الفعل المضارع يُضم أوله ويُفتح ما قبل آخره، وتُؤَنّث التاء لأن نائب الفاعل مؤنث."},
+                    {"type": "mcq", "unit": "الكتابية", "q": "ما الجزء الذي يتضمن فقرات شرح الأفكار الرئيسة والجزئية في المقال؟", "opts": ["التذييل", "الهامش", "العرض / صلب الموضوع", "التوقيع"], "ans": 2, "exp": "العرض هو الجزء الأوسع من المقال وفيه تُفصّل الأفكار."},
+                    {"type": "mcq", "unit": "القرائية", "q": "قارن الطالب إجابته بالكتاب واكتشف نقصًا فأكمله. أي خطوة مارس؟", "opts": ["اسأل", "استطلع", "راجع", "اقرأ"], "ans": 2, "exp": "المراجعة تستخدم للمقارنة واستكمال النقص."},
+                    {"type": "mcq", "unit": "النحوية", "q": "في جملة: (ذو الخُلُقِ محبوبٌ)، كلمة (ذو) مرفوعة وعلامة رفعها:", "opts": ["الضمة الظاهرة", "الواو لأنها من الأسماء الخمسة", "الألف لأنها مثنى", "ثبوت النون"], "ans": 1, "exp": "الأسماء الخمسة (أب، أخ، حم، فو، ذو) تُرفع بالواو."},
+                    {"type": "mcq", "unit": "الإملائية", "q": "ما علامة الترقيم المناسبة في نهاية جملة: (ما أجملَ الصدقَ)", "opts": ["النقطة (.)", "علامة الاستفهام (؟)", "علامة التأثر (!)", "الفاصلة المنقوطة (؛)"], "ans": 2, "exp": "تُوضع علامة التأثر (!) في نهاية أسلوب التعجب."},
+                    {"type": "mcq", "unit": "القرائية", "q": "قرأ بدر العناوين الرئيسة والجانبية أولًا. ماذا يحقق ذلك؟", "opts": ["تكوين تصور عن أجزاء الكتاب", "مراجعة إجاباته النهائية", "حفظ الأرقام جميعها", "الاستغناء عن جميع مراحل القراءة"], "ans": 0, "exp": "العناوين تكشف تنظيم الموضوعات."},
+                    {"type": "mcq", "unit": "القرائية", "q": "ما الترتيب الصحيح لخطوات القراءة المتعمقة؟", "opts": ["أجب، اقرأ، استطلع، راجع، اسأل", "استطلع، اسأل، اقرأ، أجب، راجع", "اسأل، أجب، راجع، اقرأ، استطلع", "اقرأ، راجع، اسأل، أجب، استطلع"], "ans": 1, "exp": "الاستطلاع يسبق صياغة الأسئلة ثم القراءة والإجابة والمراجعة."},
+                    {"type": "mcq", "unit": "النحوية", "q": "في جملة: (لم يرمِ اللاعبُ الكرةَ)، علامة جزم الفعل (يرمِ) هي:", "opts": ["السكون", "حذف حرف العلة (الياء)", "حذف النون", "الفتحة"], "ans": 1, "exp": "الفعل المضارع معتل الآخر يُجزم بحذف حرف العلة."},
+                    {"type": "mcq", "unit": "الإملائية", "q": "الأداة المستخدمة لفصل العناصر المتتابعة ذات الطول المتوسط داخل الجملة هي:", "opts": ["الفاصلة (،)", "النقطة (.)", "التعجب (!)", "القوسان (( ))"], "ans": 0, "exp": "الفاصلة (،) تفصل بين الجمل القصيرة وأقسام الشيء."},
+                    {"type": "mcq", "unit": "القرائية", "q": "أي مما يأتي لا يساعد الطالب عند إعداد خطة القراءة؟", "opts": ["القراءة في مكان هادئ", "تدوين الملحوظات", "الإجهاد والضوضاء والتشتت الذهني", "تحديد الأسئلة قبل القراءة"], "ans": 2, "exp": "الضوضاء والإجهاد يضعفان التركيز والفهم."},
+                    {"type": "mcq", "unit": "الإملائية", "q": "ما نوع التعداد في قائمة تبدأ بالرموز (أ، ب، ج، د)؟", "opts": ["التعداد الرقمي", "التعداد الألفبائي", "التعداد النقطي", "التعداد اللفظي"], "ans": 1, "exp": "التعداد الألفبائي يستخدم الحروف لترتيب جزئيات الموضوع."},
+                    {"type": "mcq", "unit": "الإملائية", "q": "اختر علامة بعد كلمة (مثل) في (من أدوات المدرسة مثل … القلم والدفتر):", "opts": ["!", "؟", ":", "؛"], "ans": 2, "exp": "تأتي النقطتان بعد مثل وقبل الأمثلة."},
+                    {"type": "mcq", "unit": "النحوية", "q": "في جملة: (ظلَّ العاملُ نشيطاً)، الفعل (ظلَّ) يفيد:", "opts": ["التحول", "النفي", "الاستمرار طوال النهار", "التوقيت بالمساء"], "ans": 2, "exp": "ظلّ من أخوات كان وتفيد الاستمرار نهاراً."},
+                    {"type": "mcq", "unit": "النحوية", "q": "إذا أردنا مخاطبة المفردة المؤنثة بفعل مضارع مجزوم من الأفعال الخمسة نقول:", "opts": ["لم تقرئين", "لم تقرئي", "لم تقرأْ", "لم تقرأا"], "ans": 1, "exp": "تُحذف النون في حالة الجزم: لم تقرئي."},
+                    {"type": "mcq", "unit": "النحوية", "q": "في جملة: (ليتَ السحابَ مُمطرٌ)، نوع (مُمطرٌ) من حيث الإعراب هو:", "opts": ["اسم ليت منصوب", "خبر ليت مرفوع وعلامة رفعه الضمة", "مفعول به", "فاعل"], "ans": 1, "exp": "ليت من أخوات إنّ، فترفع الخبر."},
+                    {"type": "mcq", "unit": "النحوية", "q": "أيُّ جملة مما يلي تحتوي على فعل مضارع منصوب؟", "opts": ["لم يذهبْ سعيدٌ", "لا تكذبْ أبداً", "عليك أنْ تحترمَ والديك", "يشرحُ المعلمُ الدرسَ"], "ans": 2, "exp": "(أنْ) من أدوات نصب الفعل المضارع."},
+                    {"type": "mcq", "unit": "النحوية", "q": "عند حذف الفاعل من جملة (زرعَ الفلاحُ الحقلَ) وبنائها للمجهول نقول:", "opts": ["زَرَعَ الحقلُ", "زُرِعَ الحقلُ", "يَزرعُ الحقلَ", "زُرِعَ الحقلَ"], "ans": 1, "exp": "يُضم أول الفعل الماضي ويُكسر ما قبل آخره ويرفع نائب الفاعل."},
+                    {"type": "tf", "unit": "القرائية", "q": "التلخيص الجيد يمكن أن يستفيد من الأسئلة وإجاباتها والتعليقات.", "ans": true, "exp": "تساعد هذه العناصر على جمع مضمون النص."},
+                    {"type": "tf", "unit": "النحوية", "q": "نائب الفاعل يأتي بعد الفعل المبني للمجهول ويكون مرفوعاً دائماً.", "ans": true, "exp": "صحيح، نائب الفاعل يأخذ حكم الفاعل في الرفع."},
+                    {"type": "tf", "unit": "القرائية", "q": "من الممكن الاستعانة بمعلم أو زميل لتحسين الاستيعاب ضمن التخطيط للقراءة.", "ans": true, "exp": "اختيار وسائل مساعدة جزء من خطة القراءة."},
+                    {"type": "tf", "unit": "النحوية", "q": "في (أمسى العاملُ متعبًا)، يدل الفعل الناسخ على التوقيت بالصباح.", "ans": false, "exp": "أمسى تفيد التوقيت بالمساء."},
+                    {"type": "tf", "unit": "النحوية", "q": "في (الطلابُ متفوقون)، علامة رفع الخبر الواو.", "ans": true, "exp": "متفوقون جمع مذكر سالم."},
+                    {"type": "tf", "unit": "النحوية", "q": "يُرفع المبتدأ والخبر بالضمة إذا كانا مفردين أو جمع تكسير.", "ans": true, "exp": "صحيح، العلامة الأصلية للرفع هي الضمة."},
+                    {"type": "tf", "unit": "القرائية", "q": "استراتيجية التسميع تعني رسم الجداول فقط.", "ans": false, "exp": "التسميع يعتمد على استرجاع المعلومات وترديدها."},
+                    {"type": "tf", "unit": "الكتابية", "q": "يتكون المقال عادة من عنوان ومقدمة وعرض وخاتمة.", "ans": true, "exp": "هذه بنيته الفنية الأساسية."},
+                    {"type": "tf", "unit": "الكتابية", "q": "من مهام المراجعة التأكد من صحة اللغة والإملاء وعلامات الترقيم.", "ans": true, "exp": "المراجعة تفحص سلامة المحتوى والأسلوب."},
+                    {"type": "tf", "unit": "القرائية", "q": "تحديد الهدف من القراءة يساعد على اختيار درجة التركيز والسرعة المناسبة.", "ans": true, "exp": "الهدف يوجه طريقة القراءة."},
+                    {"type": "tf", "unit": "الكتابية", "q": "اختيار موضوع يهم القارئ من معايير اختيار الموضوع.", "ans": true, "exp": "حاجة القراء من معايير الاختيار."},
+                    {"type": "tf", "unit": "الكتابية", "q": "إضافة المرفقات جزء لازم من كل رسالة إدارية ولو لم توجد مرفقات.", "ans": false, "exp": "تذكر المرفقات عند وجودها."},
+                    {"type": "tf", "unit": "القرائية", "q": "استدعاء المعرفة السابقة عن الموضوع من أسئلة ما بعد القراءة فقط.", "ans": false, "exp": "يكون من خطوات الاستعداد قبل القراءة."},
+                    {"type": "tf", "unit": "القرائية", "q": "فحص العناوين والفهرس يساعد في تكوين خريطة ذهنية للكتاب.", "ans": true, "exp": "العناوين والفهرس يكشفان بناء الموضوعات."},
+                    {"type": "tf", "unit": "النحوية", "q": "حرف (لعلّ) من أخوات إنّ ويفيد التشبيه.", "ans": false, "exp": "خطأ، لعلّ تفيد الترجي، أما كأنّ فتفيد التشبيه."},
+                    {"type": "tf", "unit": "الكتابية", "q": "ينبغي أن تناقش كل فقرة فكرة رئيسة واحدة.", "ans": true, "exp": "وحدة الفكرة تساعد على وضوح الفقرة."},
+                    {"type": "tf", "unit": "الإملائية", "q": "توضع الفاصلة المنقوطة بين جملتين تربطهما علاقة سببية.", "ans": true, "exp": "تستخدم الفاصلة المنقوطة للفصل بين السبب والنتيجة."},
+                    {"type": "tf", "unit": "الإملائية", "q": "توضع النقطتان الرأسيتان بين الشيء وأقسامه عند تعدادها.", "ans": true, "exp": "النقطتان تمهدان لذكر الأقسام."},
+                    {"type": "tf", "unit": "الكتابية", "q": "الخاتمة الجيدة في المقال تفتح موضوعاً جديداً لم يُذكر سابقاً.", "ans": false, "exp": "خطأ، الخاتمة تلخّص الأفكار الرئيسة وتغلق الموضوع."},
+                    {"type": "tf", "unit": "النحوية", "q": "في (لعلّ المسافرين عائدون)، المسافرين اسم لعل منصوب بالياء.", "ans": true, "exp": "جمع المذكر السالم ينصب بالياء."},
+                    {"type": "tf", "unit": "القرائية", "q": "مراجعة الأسئلة بعد قراءة النص تؤكد مدى استيعاب الطالب للمادة.", "ans": true, "exp": "تساعد مراجعة الأسئلة بعد القراءة على التحقق من الإجابات واستكمال النقص."},
+                    {"type": "tf", "unit": "الكتابية", "q": "الكتابة النهائية لا تحتاج إلى مراعاة تناسق الهوامش أو الوضوح.", "ans": false, "exp": "جودة الإخراج جزء من المبيضة."},
+                    {"type": "tf", "unit": "القرائية", "q": "في خطوة استطلع نحدد الأفكار الرئيسة والجمل المفتاحية.", "ans": true, "exp": "الاستطلاع يمهد لصياغة أسئلة مناسبة."},
+                    {"type": "tf", "unit": "القرائية", "q": "القراءة التمهيدية السريعة تستلزم حفظ كل فقرة من الكتاب.", "ans": false, "exp": "هدفها تكوين فكرة عامة من التصفح."},
+                    {"type": "tf", "unit": "النحوية", "q": "الفعل في (لم يسعَ) مجزوم بالسكون الظاهر.", "ans": false, "exp": "علامة جزمه حذف حرف العلة."},
+                    {"type": "tf", "unit": "الكتابية", "q": "لا تحتاج القصة إلى ترابط بين أحداثها.", "ans": false, "exp": "الترابط من خصائص القصة الجيدة."},
+                    {"type": "tf", "unit": "الإملائية", "q": "ترك مسافة فارغة صغيرة في بداية السطر الأول من كل فقرة من أعراف الكتابة.", "ans": true, "exp": "صحيح، تُسمّى المسافة البادئة وتُميّز بداية الفقرة."},
+                    {"type": "tf", "unit": "النحوية", "q": "الفعل المضارع يُبنى على السكون دائماً إذا سبقته (لم).", "ans": false, "exp": "خطأ، يُجزم وليس يُبنى (علامة الجزم السكون أو حذف النون أو حرف العلة)."},
+                    {"type": "tf", "unit": "الإملائية", "q": "علامة الاستفهام (؟) تُوضع بعد الجملة المنفية التي لا تطلب جواباً.", "ans": false, "exp": "خطأ، تُوضع بعد الجملة الاستفهامية فقط."},
+                    {"type": "tf", "unit": "النحوية", "q": "خبر كان في (كان البحرُ هادئًا) منصوب بالفتحة.", "ans": true, "exp": "كان تنصب خبرها."}
+                ]
+            },
+            exam40: {
+                title: "نموذج 40 فقرة (30 اختيار + 10 صح وخطأ)",
+                mcqCount: 30,
+                data: [
+                    {"type": "mcq", "unit": "النحوية", "q": "أي فعل ناسخ يناسب معنى النفي في (… الإهمالُ محمودًا)؟", "opts": ["ليس", "أضحى", "بات", "صار"], "ans": 0, "exp": "ليس تفيد النفي."},
+                    {"type": "mcq", "unit": "الإملائية", "q": "ما العرف الذي يناسب عرض أربعة أسباب متتابعة على هيئة نقاط؟", "opts": ["التعداد", "التنصيص", "تحديد الأهداف", "الخاتمة"], "ans": 0, "exp": "التعداد ينظم جزئيات الموضوع."},
+                    {"type": "mcq", "unit": "النحوية", "q": "في جملة (اجتهدوا كي تفوزوا)، ما علامة نصب الفعل (تفوزوا)؟", "opts": ["الفتحة الظاهرة", "ثبوت النون", "حذف حرف العلة", "حذف النون لأنه من الأفعال الخمسة"], "ans": 3, "exp": "الأفعال الخمسة تُنصب بحذف النون."},
+                    {"type": "mcq", "unit": "النحوية", "q": "في جملة (لن يرضى الصادقُ بالظلم)، ما إعراب الفعل المضارع (يرضى)؟", "opts": ["مضارع مجزوم بحذف حرف العلة", "مضارع منصوب وعلامة نصبه الفتحة الظاهرة", "مضارع منصوب وعلامة نصبه الفتحة المقدرة للتعذر", "مضارع مرفوع وعلامة رفعه الضمة المقدرة"], "ans": 2, "exp": "المعتل الآخر بالألف يُنصب بالفتحة المقدرة للتعذر."},
+                    {"type": "mcq", "unit": "القرائية", "q": "أي فعل يمثل استراتيجية الأسئلة لزيادة التركيز؟", "opts": ["إلغاء جميع الأسئلة", "نسخ الكتاب كاملًا", "صياغة أسئلة قبل القراءة وأثناءها وبعدها", "القراءة دون هدف"], "ans": 2, "exp": "الأسئلة توجه الانتباه إلى المعلومات المهمة."},
+                    {"type": "mcq", "unit": "النحوية", "q": "في جملة (الشاهدان صادقان)، ما إعراب كلمة (الشاهدان) وعلامة إعرابها؟", "opts": ["مبتدأ مرفوع وعلامة رفعه الألف لأنه مثنى", "خبر مرفوع وعلامة رفعه الألف لأنه مثنى", "مبتدأ مرفوع وعلامة رفعه الضمة الظاهرة", "فاعل مرفوع وعلامة رفعه الواو"], "ans": 0, "exp": "الشاهدان مبتدأ مرفوع بالألف لأنه مثنى."},
+                    {"type": "mcq", "unit": "النحوية", "q": "ما المعنى الذي يفيده الفعل الناسخ (صار)؟", "opts": ["النفي", "التحول والتغيّر من حال إلى حال", "التوقيت بالصباح", "الاستمرار ليلاً"], "ans": 1, "exp": "(صار) يفيد التحول والتغيّر."},
+                    {"type": "mcq", "unit": "النحوية", "q": "أي ضبط للفعل (كتَبَ) صحيح عند بنائه للمجهول؟", "opts": ["كَتِبَ", "كُتِبَ", "كُتَبَ", "كَتَبَ"], "ans": 1, "exp": "يُضم أول الفعل الماضي الصحيح ويُكسر ما قبل آخره عند بنائه للمجهول."},
+                    {"type": "mcq", "unit": "القرائية", "q": "أراد طالب تسجيل رأيه في فكرة أثناء القراءة دون نسخ النص. ماذا يستخدم؟", "opts": ["الفهرس فقط", "التسميع وحده", "كتابة خاتمة موضوع جديد", "الملحوظات والتعليقات على الهامش"], "ans": 3, "exp": "تدوين العبارات والرموز يساعد على تسجيل الملاحظات."},
+                    {"type": "mcq", "unit": "النحوية", "q": "ما علامة رفع الفعل في (يدعو المؤمنُ إلى الخير)؟", "opts": ["الضمة المقدرة", "حذف الواو", "ثبوت النون", "الضمة الظاهرة"], "ans": 0, "exp": "تُقدَّر الضمة على الواو للثقل."},
+                    {"type": "mcq", "unit": "النحوية", "q": "في جملة (لعلّ المجتهدين فائزون)، ما علامة نصب اسم (لعلّ) ورفع خبرها؟", "opts": ["الفتحة والضمة الظاهرتان", "الياء والألف لأنهما مثنى", "الكسرة والضمة المقدرتان", "الياء والواو لأنهما جمع مذكر سالم"], "ans": 3, "exp": "جمع المذكر السالم يُنصب بالياء ويُرفع بالواو."},
+                    {"type": "mcq", "unit": "الإملائية", "q": "ما العرف الكتابي الذي يوضّح للمتعلّم ما سيكتسبه في بداية الفصل أو الوحدة؟", "opts": ["تحديد الأهداف", "التلخيص", "الرسوم والجداول", "العناوين الجانبية"], "ans": 0, "exp": "تحديد الأهداف يوضح ما سيكتسبه المتعلم في بداية الوحدة."},
+                    {"type": "mcq", "unit": "الكتابية", "q": "بعد جمع المعلومات، ماذا يفعل الكاتب لتسهيل تنظيمها؟", "opts": ["يخلط جميع الأفكار", "يحذفها كلها", "يصنفها في أبواب وأفكار رئيسة", "يبدأ الكتابة النهائية مباشرة"], "ans": 2, "exp": "التصنيف يسهل بناء مخطط الموضوع."},
+                    {"type": "mcq", "unit": "النحوية", "q": "في جملة (يُحترم الصادقون)، ما إعراب كلمة (الصادقون)؟", "opts": ["فاعل مرفوع بالواو", "نائب فاعل مرفوع وعلامة رفعه الواو لأنه جمع مذكر سالم", "مفعول به منصوب بالياء", "نائب فاعل مرفوع بالضمة"], "ans": 1, "exp": "الصادقون نائب فاعل مرفوع بالواو لأنه جمع مذكر سالم."},
+                    {"type": "mcq", "unit": "النحوية", "q": "أي جملة تضمنت مضارعًا مرفوعًا بثبوت النون؟", "opts": ["يشرح المعلم الدرس.", "المعلمان يشرحان الدرس.", "لم يشرح المعلمان الدرس.", "لن يشرحا الدرس."], "ans": 1, "exp": "يشرحان من الأفعال الخمسة ولم يسبقه ناصب أو جازم."},
+                    {"type": "mcq", "unit": "النحوية", "q": "ما المعنى الذي يفيده الفعل الناسخ (بات)؟", "opts": ["التحول والتغيّر", "الاستمرار ليلاً", "الاستمرار نهاراً", "النفي"], "ans": 1, "exp": "(بات) يفيد التوقيت أو الاستمرار ليلاً."},
+                    {"type": "mcq", "unit": "النحوية", "q": "في جملة (إنّ الطبيباتِ ماهراتٌ)، ما إعراب كلمة (الطبيباتِ)؟", "opts": ["اسم إنّ منصوب وعلامة نصبه الفتحة المقدرة", "خبر إنّ مرفوع وعلامة رفعه الضمة", "اسم إنّ منصوب وعلامة نصبه الكسرة نيابةً عن الفتحة", "مبتدأ مرفوع وعلامة رفعه الضمة الظاهرة"], "ans": 2, "exp": "جمع المؤنث السالم يُنصب وعلامة نصبه الكسرة نيابةً عن الفتحة."},
+                    {"type": "mcq", "unit": "القرائية", "q": "من استراتيجيات زيادة الفهم: (تدوين الملحوظات والتعليقات)، وتكون باستخدام:", "opts": ["تجاهل الأمثلة والشواهد", "نسخ النص كاملاً دون اختصار", "الرموز والعبارات الموجزة على هامش النص لتسجيل وجهات النظر", "الاكتفاء بقراءة العنوان فقط"], "ans": 2, "exp": "تدوين الملحوظات يستخدم رموزاً وعبارات موجزة على الهامش."},
+                    {"type": "mcq", "unit": "القرائية", "q": "من استراتيجيات زيادة التركيز والفهم: (التسميع)، ويُقصد به:", "opts": ["قراءة النص بسرعة فائقة دون توقف", "رسم أشكال هندسية عشوائية على الهامش", "إعادة ترديد المعلومات الرئيسة بصوت مسموع أو في النفس لتثبيتها", "حذف العناوين الرئيسة من النص"], "ans": 2, "exp": "التسميع هو إعادة ترديد الأفكار الرئيسة لتثبيتها في الذاكرة."},
+                    {"type": "mcq", "unit": "النحوية", "q": "أيٌّ من الحروف الناسخة التالية يفيد (التشبيه)؟", "opts": ["كأنّ", "ليت", "لعلّ", "إنّ"], "ans": 0, "exp": "(كأنّ) تفيد التشبيه."},
+                    {"type": "mcq", "unit": "الإملائية", "q": "أيٌّ من علامات الترقيم يُوضع بينهما الألفاظ التفسيرية أو الأرقام وسط الكلام؟", "opts": ["القوسان (( ))", "الشرطتان (- -)", "علامة التأثر (!)", "الفاصلة المنقوطة (؛)"], "ans": 0, "exp": "القوسان (( )) تُحصر بينهما الألفاظ التفسيرية والأرقام."},
+                    {"type": "mcq", "unit": "الإملائية", "q": "في الحوار المكتوب، ما العلامة التي يمكن أن تحل محل تكرار أسماء المتحدثين؟", "opts": ["النقطة (.)", "القوسان", "الفاصلة المنقوطة (؛)", "الشرطة (-)"], "ans": 3, "exp": "تستعمل الشرطة في بداية سطر الحوار."},
+                    {"type": "mcq", "unit": "الإملائية", "q": "ما علامة الترقيم التي تقع بين جملتين إحداهما سبب أو نتيجة للأخرى؟", "opts": ["الفاصلة (،)", "النقطتان الرأسيتان (:)", "الفاصلة المنقوطة (؛)", "الشرطتان (- -)"], "ans": 2, "exp": "الفاصلة المنقوطة (؛) تربط بين السبب والنتيجة."},
+                    {"type": "mcq", "unit": "النحوية", "q": "اختر الصياغة الصحيحة بعد إدخال (أصبح) على (الطالبان نشيطان):", "opts": ["أصبح الطالبان نشيطين.", "أصبح الطالبين نشيطين.", "أصبح الطالبان نشيطان.", "أصبح الطالبين نشيطان."], "ans": 0, "exp": "اسم أصبح مرفوع بالألف وخبرها منصوب بالياء."},
+                    {"type": "mcq", "unit": "النحوية", "q": "عند تحويل جملة (كتب الطالبُ القصيدتين) إلى المبني للمجهول تصبح:", "opts": ["كُتبت القصيدتان", "كُتبت القصيدتين", "كَتبت القصيدتان", "يُكتب القصيدتان"], "ans": 0, "exp": "يُؤنّث الفعل وتُرفع القصيدتان بالألف لأنها نائب فاعل مثنى."},
+                    {"type": "mcq", "unit": "النحوية", "q": "في جملة (الطلاب لم يقصّروا في واجباتهم)، ما علامة جزم الفعل (يقصّروا)؟", "opts": ["السكون الظاهر", "حذف حرف العلة", "ثبوت النون", "حذف النون لأنه من الأفعال الخمسة"], "ans": 3, "exp": "الأفعال الخمسة تُجزم بحذف النون."},
+                    {"type": "mcq", "unit": "القرائية", "q": "عند تصفح كتاب يضم أشكالًا متعددة، ما الإجراء المناسب ضمن القراءة التمهيدية؟", "opts": ["فحص الرسوم والجداول", "إغلاق الكتاب", "كتابة كل فقرة من الذاكرة", "حذف العناوين"], "ans": 0, "exp": "الرسوم والجداول تكشف معلومات مركزة."},
+                    {"type": "mcq", "unit": "الكتابية", "q": "عند بناء الموضوع الكتابي، ما الترتيب الصحيح لمراحل الكتابة؟", "opts": ["الكتابة النهائية ثم المسودة ثم التخطيط", "المراجعة ثم التخطيط ثم المسودة", "المسودة ثم التخطيط ثم المراجعة", "التخطيط للموضوع، ثم كتابة المسودة، ثم المراجعة والتنقيح، فالإخراج النهائي"], "ans": 3, "exp": "الترتيب الصحيح: التخطيط ← المسودة ← المراجعة والتنقيح ← الإخراج النهائي."},
+                    {"type": "mcq", "unit": "الإملائية", "q": "ما العرف الكتابي الذي ينظّم المعلومات الكثيرة ويسهّل مقارنتها بصرياً؟", "opts": ["إبراز الكلمات بالخط المائل", "الجداول والرسوم الإيضاحية", "المسافة البادئة للفقرة", "التعداد اللفظي"], "ans": 1, "exp": "الجداول والرسوم الإيضاحية تسهل مقارنة المعلومات بصرياً."},
+                    {"type": "mcq", "unit": "النحوية", "q": "في جملة (كان أبوك ذا مكانةٍ رفيعة)، ما علامة رفع اسم (كان) ونصب خبرها؟", "opts": ["الضمة والفتحة الظاهرتان", "الواو والألف لأنهما من الأسماء الخمسة", "الألف والياء لأنهما مثنى", "الواو والكسرة نيابة عن الفتحة"], "ans": 1, "exp": "الأسماء الخمسة تُرفع بالواو وتُنصب بالألف."},
+                    {"type": "tf", "unit": "الإملائية", "q": "تُوضع الشرطة (-) في أول السطر لفصل كلام المتحاورين والاستغناء عن تكرار أسمائهم في الحوار.", "ans": true, "exp": "صحيح، هذه إحدى وظائف الشرطة في الحوار."},
+                    {"type": "tf", "unit": "الكتابية", "q": "من أهداف الكتابة التعبير عن الذات أو معالجة المعلومات.", "ans": true, "exp": "يمكن أن يعبّر الكاتب عن رأيه أو يعالج معلومات."},
+                    {"type": "tf", "unit": "الإملائية", "q": "يساعد استخدام (العناوين الرئيسة والجانبية) القارئ على معرفة موضوع كل جزء والبحث السريع عن المعلومة.", "ans": true, "exp": "صحيح، فهي من أبرز أعراف الكتابة التنظيمية."},
+                    {"type": "tf", "unit": "النحوية", "q": "يُجزم الفعل المضارع الصحيح الآخر وعلامة جزمه حذف حرف العلة.", "ans": false, "exp": "خطأ، الصحيح الآخر علامة جزمه السكون."},
+                    {"type": "tf", "unit": "القرائية", "q": "الإجابة من الذاكرة بعد القراءة تساعد على اختبار الفهم.", "ans": true, "exp": "هذه وظيفة خطوة أجب."},
+                    {"type": "tf", "unit": "الكتابية", "q": "يتضمن مخطط الموضوع الأفكار الرئيسة والجزئية ووسائل دعمها.", "ans": true, "exp": "المخطط ينظم عناصر الموضوع وشواهده قبل الكتابة."},
+                    {"type": "tf", "unit": "الكتابية", "q": "يفضل أن تتضمن المقدمة كل التفاصيل لتغني عن العرض.", "ans": false, "exp": "المقدمة قصيرة وتمهد للموضوع، والتفاصيل في العرض."},
+                    {"type": "tf", "unit": "النحوية", "q": "في (الكتابان مفيدان)، علامة رفع المبتدأ الضمة.", "ans": false, "exp": "المثنى يرفع بالألف."},
+                    {"type": "tf", "unit": "الإملائية", "q": "تُوضع الفاصلة المنقوطة (؛) في نهاية الجملة التعجبية للدلالة على الدهشة والانفعال.", "ans": false, "exp": "خطأ، تُوضع علامة التأثر (!) في نهاية الجملة التعجبية."},
+                    {"type": "tf", "unit": "الإملائية", "q": "إبراز الكلمات ذات الأهمية يكون بتغيير لونها أو حجم خطها أو وضع خط تحتها للفت انتباه القارئ.", "ans": true, "exp": "صحيح، الإبراز يوجّه انتباه القارئ للمهم."}
+                ]
+            },
+            exam60: {
+                title: "نموذج التعثر (40 فقرة - 30 اختيار + 10 صح وخطأ)",
+                mcqCount: 30,
+                data: [
+                    {"type": "mcq", "unit": "الإملائية", "q": "أي صياغة تحصر كلامًا منقولًا حرفيًا؟", "opts": ["قال المعلم؛ الوقت ثمين!", "قال المعلم: (الوقت ثمين؟)", "قال المعلم: «الوقت ثمين».", "قال المعلم - الوقت ثمين -"], "ans": 2, "exp": "علامتا التنصيص تحصران الكلام المنقول بنصه."},
+                    {"type": "mcq", "unit": "النحوية", "q": "في جملة (المعلماتُ رحيماتٌ)، علامة رفع المبتدأ هي:", "opts": ["الضمة الظاهرة", "الكسرة", "الواو", "الألف"], "ans": 0, "exp": "المعلمات جمع مؤنث سالم، وعلامة رفعه الضمة."},
+                    {"type": "mcq", "unit": "الإملائية", "q": "اختر ترقيم السؤال الصحيح:", "opts": ["أتحب القراءة؛", "أتحب القراءة:", "أتحب القراءة.", "أتحب القراءة؟"], "ans": 3, "exp": "تُوضع علامة الاستفهام في نهاية السؤال."},
+                    {"type": "mcq", "unit": "القرائية", "q": "من أهم خطوات زيادة الفهم بعد القراءة كتابة أبرز الأفكار في نقاط مختصرة، ويُسمّى:", "opts": ["الإسهاب", "التشتيت", "التلخيص", "التكرار"], "ans": 2, "exp": "التلخيص هو اختصار الأفكار الرئيسة."},
+                    {"type": "mcq", "unit": "الإملائية", "q": "تُوضع علامة التعجب / التأثر (!) في نهاية الجملة التي تعبّر عن:", "opts": ["السؤال", "الأمر", "الخبر العادي", "الدهشة والفرح والحزن"], "ans": 3, "exp": "تُستخدم للتعبير عن الدهشة والانفعال."},
+                    {"type": "mcq", "unit": "الكتابية", "q": "أي رسم يصلح لتخطيط الأفكار المتفرعة قبل الكتابة؟", "opts": ["التوقيع", "شجرة الذاكرة", "علامة الاستفهام", "النقطة النهائية وحدها"], "ans": 1, "exp": "شجرة الذاكرة تمثل الأفكار الرئيسة والجزئية."},
+                    {"type": "mcq", "unit": "الكتابية", "q": "أي عنوان أنسب لمقال عن فوائد تنظيم الوقت للطلاب؟", "opts": ["موضوع طويل جدًا عن أشياء مختلفة", "الرياضة والمطر", "أفكار متفرقة", "وقتك سر نجاحك"], "ans": 3, "exp": "العنوان المناسب قصير وجذاب ودال على المحتوى."},
+                    {"type": "mcq", "unit": "النحوية", "q": "ما علامة رفع الفعل المضارع في (يشرحُ المعلمُ الدرسَ)؟", "opts": ["ثبوت النون", "السكون", "الفتحة الظاهرة", "الضمة الظاهرة"], "ans": 3, "exp": "الفعل يشرحُ صحيح الآخر ولم يسبقه ناصب أو جازم، فعلامة رفعه الضمة الظاهرة."},
+                    {"type": "mcq", "unit": "الكتابية", "q": "عند إعداد مخطط لقصة، ما أول ما يراعيه الكاتب؟", "opts": ["جدول درجات الطلاب", "رقم صفحة الطباعة", "توقيع المرسل إليه", "العناصر الفنية الخاصة بالقصة"], "ans": 3, "exp": "تحديد عناصر الفن أساس تصميم المخطط."},
+                    {"type": "mcq", "unit": "الكتابية", "q": "أي عنصر من عناصر القصة يحدد وقت وقوع أحداثها؟", "opts": ["التوقيع", "الزمان", "المكان", "المرفقات"], "ans": 1, "exp": "الزمان هو وقت وقوع الأحداث."},
+                    {"type": "mcq", "unit": "الكتابية", "q": "أراد طالب عرض رأيه في أهمية القراءة مع مقدمة وفقرات وخاتمة. ما الفن الأنسب؟", "opts": ["الرسالة الإدارية", "القصة", "التقرير", "المقال"], "ans": 3, "exp": "المقال يناقش فكرة في مقدمة وعرض وخاتمة."},
+                    {"type": "mcq", "unit": "النحوية", "q": "من حروف (نصب) الفعل المضارع:", "opts": ["أنْ", "لمْ", "لا الناهية", "لام الأمر"], "ans": 0, "exp": "(أنْ) من أدوات نصب المضارع."},
+                    {"type": "mcq", "unit": "الإملائية", "q": "في نهاية الجملة التامة المعنى (مثل: السماء صافية) نضع:", "opts": ["الفاصلة المنقوطة (؛)", "النقطة (.)", "النقطتان الرأسيتان (:)", "القوسان (( ))"], "ans": 1, "exp": "تُوضع النقطة (.) في نهاية الجملة التامة المعنى."},
+                    {"type": "mcq", "unit": "النحوية", "q": "من حروف (جزم) الفعل المضارع:", "opts": ["لنْ", "لمْ", "كيْ", "أنْ"], "ans": 1, "exp": "(لمْ) من أدوات جزم المضارع."},
+                    {"type": "mcq", "unit": "الإملائية", "q": "ما أفضل موضع لملخص الفصل؟", "opts": ["بين جزأي الكلمة", "وسط كلمة مهمة", "نهاية الفصل", "قبل عنوان الكتاب دائمًا"], "ans": 2, "exp": "خاتمة الفصل مناسبة للتلخيص والمراجعة."},
+                    {"type": "mcq", "unit": "النحوية", "q": "في جملة (أخوك ذو فضل)، ما علامة رفع الخبر؟", "opts": ["الضمة", "الألف", "الياء", "الواو"], "ans": 3, "exp": "ذو من الأسماء الخمسة في هذا السياق."},
+                    {"type": "mcq", "unit": "القرائية", "q": "بعد القراءة، اكتشف الطالب أن معلومة تحتاج إلى تفاصيل إضافية من مرجع آخر. أي سؤال يناسب موقفه؟", "opts": ["ماذا أعرف عن الموضوع؟", "ما الهدف من القراءة؟", "أين عنوان الكتاب؟", "هل أنا بحاجة لمزيد من المعلومات؟"], "ans": 3, "exp": "يحدد السؤال الحاجة إلى معلومات إضافية."},
+                    {"type": "mcq", "unit": "الإملائية", "q": "أي صياغة صحيحة لترقيم جملة اعتراضية؟", "opts": ["كان أبي ! حفظه الله ! كريمًا.", "كان أبي ؛ حفظه الله ؛ كريمًا.", "كان أبي ؟ حفظه الله ؟ كريمًا.", "كان أبي - حفظه الله - كريمًا."], "ans": 3, "exp": "تعزل الشرطتان الجملة الاعتراضية."},
+                    {"type": "mcq", "unit": "الكتابية", "q": "ما أول خطوة من خطوات بناء الموضوع؟", "opts": ["الكتابة النهائية", "اختيار الموضوع", "كتابة المسودة", "المراجعة"], "ans": 1, "exp": "تبدأ الكتابة باختيار الموضوع المناسب."},
+                    {"type": "mcq", "unit": "الإملائية", "q": "ضع العلامة في نهاية الجملة: (انتظم الطلاب في الصف …)", "opts": ["علامة الاستفهام (؟)", "علامة التأثر (!)", "النقطة (.)", "النقطتان الرأسيتان (:)"], "ans": 2, "exp": "النقطة توضع في نهاية الجملة التامة المعنى."},
+                    {"type": "mcq", "unit": "الإملائية", "q": "أيُّ علامة ترقيم نضعها في نهاية الجملة الاستفهامية (السؤال)؟", "opts": ["علامة الاستفهام (؟)", "النقطة (.)", "الفاصلة (،)", "التعجب (!)"], "ans": 0, "exp": "تُوضع علامة الاستفهام (؟) في نهاية السؤال."},
+                    {"type": "mcq", "unit": "الكتابية", "q": "ما الذي يميز القصة الجيدة؟", "opts": ["الاقتصار على بيانات المرسل", "ترابط الأحداث والتشويق", "إهمال الشخصيات", "ذكر النتائج الإحصائية فقط"], "ans": 1, "exp": "ترابط الأحداث والتشويق من خصائص القصة."},
+                    {"type": "mcq", "unit": "الكتابية", "q": "يُسمّى الجزء الأول الذي يمهد به الكاتب لموضوعه ويجذب انتباه القارئ بـ:", "opts": ["الخاتمة", "الفهرس", "الملاحق", "المقدمة"], "ans": 3, "exp": "المقدمة تمهّد للموضوع وتجذب القارئ."},
+                    {"type": "mcq", "unit": "القرائية", "q": "اختار طالب مكانًا هادئًا وجهز ورقة وقلمًا قبل القراءة. أي سؤال أجاب عنه؟", "opts": ["متى أراجع لاحقًا؟", "أين عنوان الفصل؟", "إلام أحتاج لأستوعب بصورة أفضل؟", "هل أجبت عن جميع الأسئلة؟"], "ans": 2, "exp": "جهّز وسائل تساعده على الاستيعاب."},
+                    {"type": "mcq", "unit": "الإملائية", "q": "بعد القول (مثل: قال المعلمُ) نضع علامة الترقيم:", "opts": ["النقطة (.)", "الفاصلة (،)", "النقطتان الرأسيتان (:)", "الاستفهام (؟)"], "ans": 2, "exp": "تُوضع النقطتان الرأسيتان (:) بعد القول."},
+                    {"type": "mcq", "unit": "الإملائية", "q": "أكمل الترقيم: (اجتهد الطالب … فنجح.)", "opts": ["؟", "!", "؛", "…"], "ans": 2, "exp": "بين الجملتين علاقة سبب ونتيجة."},
+                    {"type": "mcq", "unit": "النحوية", "q": "في جملة (حضرَ المعلمُ)، كلمة (المعلمُ) تُعرب:", "opts": ["مفعول به", "خبر", "فاعل مرفوع", "مبتدأ"], "ans": 2, "exp": "(المعلمُ) فاعل مرفوع بالضمة."},
+                    {"type": "mcq", "unit": "الإملائية", "q": "في العبارة (اشتريت أقلامًا … ودفاتر … وكتبًا.) ما العلامة المناسبة للفصل بين العناصر؟", "opts": ["علامة الاستفهام (؟)", "علامة التأثر (!)", "النقطة (.)", "الفاصلة (،)"], "ans": 3, "exp": "الفاصلة تفصل أقسام الشيء المتتابعة."},
+                    {"type": "mcq", "unit": "القرائية", "q": "قبل القراءة، قرر سالم أنه يبحث عن سبب ظاهرة طبيعية. أي سؤال أجاب عنه؟", "opts": ["متى موعد المراجعة اللاحقة؟", "ما الهدف من القراءة؟", "ما مدى كفاية الملخص؟", "هل الإجابة صحيحة؟"], "ans": 1, "exp": "حدد غايته قبل القراءة."},
+                    {"type": "mcq", "unit": "القرائية", "q": "وجدت أن سؤالًا من أسئلتك بقي بلا جواب بعد القراءة. ماذا تفعل؟", "opts": ["تعد جميع الإجابات مكتملة", "تحذف السؤال دون مراجعة", "تضع عنوانًا للكتاب", "تعود إلى النص وتستكمل الإجابة"], "ans": 3, "exp": "التحقق من الإجابة عن جميع الأسئلة من التقويم بعد القراءة."},
+                    {"type": "tf", "unit": "الكتابية", "q": "تحدد بيانات المرسل والمرسل إليه أطراف الرسالة الإدارية.", "ans": true, "exp": "هي جزء من بيانات الرسالة."},
+                    {"type": "tf", "unit": "الإملائية", "q": "الرسوم والجداول في الكتاب المدرسي تصعّب فهم المعلومة وتزيد الغموض.", "ans": false, "exp": "خطأ، بل تسهل فهم المعلومة وتنظمها."},
+                    {"type": "tf", "unit": "الإملائية", "q": "تُوضع النقطة (.) في وسط الجملة وبين الأقسام القصيرة.", "ans": false, "exp": "خطأ، تُوضع النقطة في نهاية الجملة التامة."},
+                    {"type": "tf", "unit": "النحوية", "q": "في (لن يدعوَ)، تظهر الفتحة على الواو.", "ans": true, "exp": "الفتحة تظهر على الواو في نصب المضارع المعتل الآخر."},
+                    {"type": "tf", "unit": "النحوية", "q": "الفاعل في الجملة الفعلية يكون مرفوعاً دائماً.", "ans": true, "exp": "صحيح."},
+                    {"type": "tf", "unit": "الإملائية", "q": "من أعراف الكتابة أن يُعطى كل سطر عنوانًا رئيسًا مستقلًا.", "ans": false, "exp": "العنوان الرئيس للموضوع، والعناوين الجانبية لأجزائه."},
+                    {"type": "tf", "unit": "الكتابية", "q": "الدقة والموضوعية من خصائص التقرير.", "ans": true, "exp": "يعرض التقرير الحقائق بصورة منظمة."},
+                    {"type": "tf", "unit": "الإملائية", "q": "العنوان الجانبي يساعد القارئ على تحديد موضوع الجزء الذي يقرؤه.", "ans": true, "exp": "العناوين تنظم أجزاء النص."},
+                    {"type": "tf", "unit": "النحوية", "q": "في (يُحفَظُ النصُّ)، النص نائب فاعل منصوب.", "ans": false, "exp": "نائب الفاعل مرفوع."},
+                    {"type": "tf", "unit": "الكتابية", "q": "تأتي مرحلة جمع المعلومات بعد إخراج النسخة النهائية.", "ans": false, "exp": "الجمع والتصنيف يسبقان التخطيط والمسودة."}
+                ]
+            },
+            exam100: {
+                title: "نموذج 50 فقرة (40 اختيار + 10 صح وخطأ)",
+                mcqCount: 40,
+                data: [
+                    {"type": "mcq", "unit": "القرائية", "q": "أي ملخص أنسب للمراجعة؟", "opts": ["ملخص يقتصر على عنوان الفصل", "ملخص يهمل الأفكار الرئيسة", "ملخص يضم الأفكار الرئيسة وإجابات الأسئلة والرسوم اللازمة", "ملخص ينسخ الفهرس وحده"], "ans": 2, "exp": "الملخص الكافي يجمع عناصر الفهم المهمة."},
+                    {"type": "mcq", "unit": "القرائية", "q": "في القراءة التمهيدية السريعة، ما فائدة قراءة مطالع فقرات المقدمة؟", "opts": ["اختبار الإجابات بعد القراءة", "حفظ النص كاملًا", "تصحيح كل أخطاء الكتاب", "التعرف إلى الموضوع العام وطريقة عرضه"], "ans": 3, "exp": "المقدمة تعطي تصورًا عامًا عن الكتاب."},
+                    {"type": "mcq", "unit": "الكتابية", "q": "أي موضوع أقرب لمعيار حسن الاختيار؟", "opts": ["موضوع يجهله تمامًا ولا يستطيع جمع معلوماته", "موضوع يختاره عشوائيًا", "موضوع لا يهم أحدًا ولا يعرف عنه شيئًا", "موضوع يهتم به الكاتب ولديه معلومات عنه"], "ans": 3, "exp": "الاختيار يراعي المعرفة والاهتمام وحاجة القراء."},
+                    {"type": "mcq", "unit": "الكتابية", "q": "أي جزء من التقرير يوضح الغرض من إعداده؟", "opts": ["المرفقات وحدها", "المقدمة", "التوقيع وحده", "العقدة"], "ans": 1, "exp": "تبين مقدمة التقرير الهدف."},
+                    {"type": "mcq", "unit": "القرائية", "q": "أي إجراء يجيب عن سؤال (هل الإجابة صحيحة؟)؟", "opts": ["تغيير لون غلاف الكتاب", "تجاهل الإجابة", "اختيار موضوع جديد", "مطابقة الإجابة بالكتاب"], "ans": 3, "exp": "التحقق يكون بالمقارنة مع المصدر."},
+                    {"type": "mcq", "unit": "الإملائية", "q": "أي عبارة تناسبها علامة التأثر؟", "opts": ["المدرسة واسعة.", "أين كتابك؟", "ما أروعَ التعاونَ!", "قال: مرحبًا."], "ans": 2, "exp": "علامة التأثر تعبّر عن الانفعال والتعجب."},
+                    {"type": "mcq", "unit": "القرائية", "q": "قبل قراءة درس جديد، استعاد الطالب ما تعلمه سابقًا عنه. ماذا طبق؟", "opts": ["ما موعد المراجعة؟", "هل أجبت عن جميع الأسئلة؟", "أين أكتب الخاتمة؟", "ماذا أعرف عن الموضوع؟"], "ans": 3, "exp": "استحضار المعرفة السابقة يمهد للفهم."},
+                    {"type": "mcq", "unit": "النحوية", "q": "أي جملة اسمية ضبط ركنَاها ضبطًا صحيحًا؟", "opts": ["الطريقُ واسعٌ.", "الطريقَ واسعٌ.", "الطريقِ واسعٍ.", "الطريقُ واسعًا."], "ans": 0, "exp": "المبتدأ والخبر مرفوعان."},
+                    {"type": "mcq", "unit": "الكتابية", "q": "المرحلة الأخيرة في (مراحل بناء الموضوع الكتابي) هي:", "opts": ["التخطيط", "المسودة الأولى", "جمع المعلومات", "المراجعة والتنقيح والإخراج النهائي"], "ans": 3, "exp": "المراجعة والتنقيح والإخراج النهائي آخر المراحل."},
+                    {"type": "mcq", "unit": "القرائية", "q": "حوّل خالد عنوان الفقرة إلى سؤال وكتبه على الهامش. أي خطوة طبق؟", "opts": ["أجب", "اسأل", "استطلع", "راجع"], "ans": 1, "exp": "صياغة الأسئلة من أفكار النص هي خطوة اسأل."},
+                    {"type": "mcq", "unit": "الكتابية", "q": "طلب المدير وصف نشاط مدرسي وذكر نتائجه وتوصياته. ما الفن الأنسب؟", "opts": ["التقرير", "المقال الأدبي", "القصة", "الرسالة الشخصية"], "ans": 0, "exp": "التقرير يعرض الحقائق والنتائج والتوصيات."},
+                    {"type": "mcq", "unit": "الكتابية", "q": "حدد الكاتب أنه يريد توضيح فكرة علمية للقراء. أي مرحلة طبق؟", "opts": ["تحديد الهدف", "تصميم الغلاف", "المراجعة", "الكتابة النهائية"], "ans": 0, "exp": "حدد الغاية التي يريد تحقيقها."},
+                    {"type": "mcq", "unit": "القرائية", "q": "في القراءة التمهيدية، لاحظ الطالب أن المؤلف يبرز الكلمات بلون خاص ويضع أسئلة. ماذا تعرف؟", "opts": ["كيف يساعده المؤلف", "ما إعراب الكلمات", "ما موعد المراجعة", "كيف يبني القصة"], "ans": 0, "exp": "هذه وسائل يستخدمها المؤلف لتوجيه الفهم."},
+                    {"type": "mcq", "unit": "الإملائية", "q": "أي صياغة تراعي عرف الكتابة في فقرات؟", "opts": ["فقرة لا تنتهي بعلامة", "فقرة تبدأ من دون أي تنظيم", "فقرة واحدة تجمع كل الأفكار بلا فصل", "فقرة مستقلة لكل فكرة رئيسة"], "ans": 3, "exp": "تنظيم النص في فقرات مستقلة يوضح الأفكار."},
+                    {"type": "mcq", "unit": "القرائية", "q": "يبحث القارئ بتركيز عن إجابات أسئلته في النص ويعدلها عند الحاجة. هذه خطوة:", "opts": ["اقرأ", "أجب", "استطلع", "راجع"], "ans": 0, "exp": "القراءة المتعمقة الموجهة بالأسئلة هي خطوة اقرأ."},
+                    {"type": "mcq", "unit": "النحوية", "q": "ما علامة جزم الفعل المضارع (لم يدعُ المؤمنُ إلى الشر)؟", "opts": ["السكون الظاهر", "حذف حرف العلة لأنه معتل الآخر", "حذف النون", "الفتحة المقدرة"], "ans": 1, "exp": "يُجزم المعتل الآخر بحذف حرف العلة."},
+                    {"type": "mcq", "unit": "النحوية", "q": "اختر الضبط الصحيح للفعل بعد لم:", "opts": ["لم يكتبَ.", "لم يكتبُ.", "لم يكتبْ.", "لم يكتبا."], "ans": 2, "exp": "صحيح الآخر يُجزم بالسكون."},
+                    {"type": "mcq", "unit": "القرائية", "q": "قرر قارئ قبل البداية أن يشرح الدرس لزميله بعد انتهائه. أي سؤال قبلي أجاب عنه؟", "opts": ["أين أجد المعلومات؟", "ماذا أعرف عن الموضوع؟", "متى كتب المؤلف الكتاب؟", "كيف سأتأكد من فهم الموضوع؟"], "ans": 3, "exp": "الشرح للغير وسيلة للتحقق من الفهم."},
+                    {"type": "mcq", "unit": "الكتابية", "q": "تريد طلب إذن رسمي من إدارة المدرسة. ما الفن المناسب؟", "opts": ["الرسالة الإدارية", "القصة", "المقال", "التلخيص"], "ans": 0, "exp": "الرسالة الإدارية مناسبة للمخاطبات الرسمية."},
+                    {"type": "mcq", "unit": "النحوية", "q": "يُسمى الفعل الذي يُذكر فاعله في الجملة بـ:", "opts": ["الفعل المبني للمعلوم", "الفعل المبني للمجهول", "الفعل الناسخ", "الفعل الأمر"], "ans": 0, "exp": "المبني للمعلوم يُذكر فاعله."},
+                    {"type": "mcq", "unit": "الكتابية", "q": "متى يصمم الكاتب مخطط الموضوع؟", "opts": ["بعد الطباعة النهائية", "قبل كتابة المسودة", "قبل اختيار الموضوع دائمًا", "بعد تسليم الموضوع"], "ans": 1, "exp": "التخطيط يسبق التنفيذ المباشر."},
+                    {"type": "mcq", "unit": "الإملائية", "q": "تُوضع (علامتا التنصيص « ») حول:", "opts": ["الكلام المنقول بنصّه من مصدر آخر كالآيات والأحاديث", "الأرقام والتواريخ", "نهاية الفقرة", "الجمل الاستفهامية"], "ans": 0, "exp": "التنصيص للنصوص المنقولة حرفياً."},
+                    {"type": "mcq", "unit": "النحوية", "q": "في جملة (إنّ أخاك ذو خلقٍ كريم)، ما إعراب كلمة (أخاك)؟", "opts": ["مبتدأ مرفوع بالواو", "اسم إنّ منصوب وعلامة نصبه الألف لأنه من الأسماء الخمسة", "خبر إنّ مرفوع بالواو", "اسم إنّ منصوب بالفتحة"], "ans": 1, "exp": "الأسماء الخمسة تُنصب بالألف."},
+                    {"type": "mcq", "unit": "الكتابية", "q": "ماذا تسمى المشكلة التي تتشابك حولها أحداث القصة؟", "opts": ["البسملة", "العقدة", "العنوان الجانبي", "التوصيات"], "ans": 1, "exp": "العقدة تمثل موضع تعقد الأحداث."},
+                    {"type": "mcq", "unit": "القرائية", "q": "لتمثيل أسباب ظاهرة وفروعها بصريًا، أي استراتيجية تناسب ذلك؟", "opts": ["وضع علامات التنصيص", "القراءة دون تدوين", "التسميع وحده", "الرسوم الإيضاحية مثل هيكل السمكة"], "ans": 3, "exp": "هيكل السمكة يساعد على تنظيم الأسباب والتفاصيل."},
+                    {"type": "mcq", "unit": "الكتابية", "q": "أثناء كتابة المسودة، على ماذا يركز الكاتب؟", "opts": ["حذف الأفكار دون مراجعة", "الإخراج النهائي وحده", "عرض الأفكار واستيفاء المعلومات وبناء الفقرات", "التوقف عند كل كلمة لتغيير الخط"], "ans": 2, "exp": "المسودة تهدف إلى بناء المحتوى أولًا."},
+                    {"type": "mcq", "unit": "الكتابية", "q": "من عناصر (تصميم مخطط الموضوع) قبل البدء بكتابة المسودة:", "opts": ["تحديد الأفكار الرئيسة والفرعية وترتيبها منطقياً", "تصحيح الأخطاء الإملائية فقط", "إخراج النص بخط مزخرف", "قراءة النص النهائي"], "ans": 0, "exp": "مخطط الموضوع يرتب الأفكار الرئيسة والفرعية."},
+                    {"type": "mcq", "unit": "الكتابية", "q": "أي مجموعة تضم مصادر مناسبة لجمع معلومات الموضوع؟", "opts": ["العناوين دون محتواها", "الكتب والمقابلات والمجلات", "صور عشوائية فقط", "التواقيع وحدها"], "ans": 1, "exp": "هذه مصادر يمكن الاستفادة منها في جمع المادة."},
+                    {"type": "mcq", "unit": "النحوية", "q": "في (تُكرَمُ المتفوقاتُ)، علامة رفع نائب الفاعل:", "opts": ["الألف", "الكسرة", "الضمة الظاهرة", "الواو"], "ans": 2, "exp": "المتفوقات جمع مؤنث سالم يرفع بالضمة."},
+                    {"type": "mcq", "unit": "القرائية", "q": "تحتاج إلى تعريف مصطلح في كتاب طويل. أي سؤال قبلي يوجهك إلى مكانه؟", "opts": ["كيف أكتب المسودة؟", "هل الإجابة صحيحة؟", "أين سأجد ما أبحث عنه؟", "ما مدى كفاية الملخص؟"], "ans": 2, "exp": "السؤال يحدد موضع المعلومات."},
+                    {"type": "mcq", "unit": "النحوية", "q": "في جملة (ظلّتِ الفتياتُ متفوقاتٍ)، ما علامة نصب خبر (ظلّ)؟", "opts": ["الفتحة الظاهرة", "الكسرة نيابةً عن الفتحة لأنه جمع مؤنث سالم", "الياء", "الألف"], "ans": 1, "exp": "جمع المؤنث السالم يُنصب بالكسرة."},
+                    {"type": "mcq", "unit": "الإملائية", "q": "متى يفيد استخدام الرسوم والجداول في الكتاب؟", "opts": ["عند عرض تفاصيل كثيرة تحتاج إلى تنظيم", "عند كتابة توقيع الرسالة", "عند حذف جميع المعلومات", "عند وضع علامة استفهام"], "ans": 0, "exp": "الرسوم والجداول تختصر التفاصيل."},
+                    {"type": "mcq", "unit": "الكتابية", "q": "أي مجموعة تنتمي إلى عناصر الرسالة الإدارية؟", "opts": ["العقدة والحل والشخصيات", "الأحداث والزمان فقط", "بيانات المرسل والمرسل إليه والتحية والتوقيع", "المقدمة والحبكة والمكان"], "ans": 2, "exp": "هذه من عناصر الرسالة الرسمية."},
+                    {"type": "mcq", "unit": "القرائية", "q": "من خطوات القراءة المتعمقة: (الاستطلاع)، ويُقصد به:", "opts": ["حفظ النص كاملاً عن ظهر قلب", "قراءة النص بصوت مرتفع جداً", "أخذ فكرة عامة وسريعة عن النص بقراءة العناوين والفقرات الرئيسة", "نقد أسلوب الكاتب لغوياً"], "ans": 2, "exp": "الاستطلاع يعني أخذ فكرة عامة وسريعة عن النص."},
+                    {"type": "mcq", "unit": "الكتابية", "q": "ما الوظيفة الأساسية لـ (الخاتمة) في الموضوع الكتابي؟", "opts": ["تلخيص أهم النتائج وتقديم توصية أو فكرة ختامية", "عرض الشواهد والأدلة بالتفصيل", "تعداد المصادر والمراجع", "التمهيد للموضوع"], "ans": 0, "exp": "الخاتمة تلخص النتائج وتغلق الموضوع."},
+                    {"type": "mcq", "unit": "الإملائية", "q": "أي علامة تحصر رقم مادة في نص نظامي: المادة … 7 …؟", "opts": ["علامتا التأثر", "القوسان ( )", "علامتا الاستفهام", "الفاصلتان"], "ans": 1, "exp": "القوسان يحصران الأرقام في وسط الكلام."},
+                    {"type": "mcq", "unit": "الإملائية", "q": "أي إجراء يحقق عرف إبراز الكلمات المهمة؟", "opts": ["كتابة جميع الكلمات بالحجم نفسه", "حذف المصطلح", "إضافة نقطة بعد كل كلمة", "تمييز المصطلح بخط عريض"], "ans": 3, "exp": "تغيير نوع الخط يلفت الانتباه إلى المهم."},
+                    {"type": "mcq", "unit": "الإملائية", "q": "ما علامة الترقيم التي تُوضع بينهما الجملة الاعتراضية (مثل: قال تعالى -عزّ وجلّ-)؟", "opts": ["الشرطتان (- -)", "علامة الاستفهام (؟)", "الفاصلة المنقوطة (؛)", "النقطة (.)"], "ans": 0, "exp": "الشرطتان (- -) تحصران الجملة الاعتراضية."},
+                    {"type": "mcq", "unit": "القرائية", "q": "تُستخدم (الرسوم التوضيحية وخرائط المفاهيم) في القراءة لـ:", "opts": ["إطالة النص وزيادة عدد صفحاته", "إخفاء الأفكار الرئيسة", "تنظيم المعلومات وتوضيح العلاقات بينها وتسهيل تذكّرها", "تصحيح الأخطاء النحوية"], "ans": 2, "exp": "خرائط المفاهيم تنظم المعلومات وتوضح علاقاتها."},
+                    {"type": "mcq", "unit": "القرائية", "q": "من استراتيجيات زيادة الفهم: (الأسئلة)، وتكون بصياغة أسئلة حول:", "opts": ["عدد صفحات الكتاب", "لون غلاف الكتاب", "الأفكار الرئيسة والمعلومات المهمة داخل النص", "تاريخ طباعة الكتاب"], "ans": 2, "exp": "تُصاغ الأسئلة حول الأفكار الرئيسة في النص."},
+                    {"type": "tf", "unit": "الإملائية", "q": "تُوضع النقطة (.) في نهاية الفقرة أو الجملة التامة المعنى.", "ans": true, "exp": "صحيح."},
+                    {"type": "tf", "unit": "النحوية", "q": "في (الطالبان لن يهملا)، الفعل يهملا منصوب بثبوت النون.", "ans": false, "exp": "علامة نصب الأفعال الخمسة حذف النون."},
+                    {"type": "tf", "unit": "النحوية", "q": "الفعل (يسعى) في (يسعى المجتهد) مرفوع بضمة مقدرة.", "ans": true, "exp": "تُقدَّر الضمة على الألف للتعذر."},
+                    {"type": "tf", "unit": "القرائية", "q": "موعد المراجعة اللاحقة واحد لجميع القراء مهما اختلفت حاجتهم للمعلومات.", "ans": false, "exp": "يرتبط الموعد بالحاجة إلى استخدام المعلومة."},
+                    {"type": "tf", "unit": "النحوية", "q": "في (لم تذهبا)، حُذفت النون بسبب الجزم.", "ans": true, "exp": "الفعل من الأفعال الخمسة."},
+                    {"type": "tf", "unit": "النحوية", "q": "عند بناء (كَسَرَ الطفلُ الزجاجَ) للمجهول نقول: كُسِرَ الزجاجُ.", "ans": true, "exp": "حُذف الفاعل وارتفع نائب الفاعل."},
+                    {"type": "tf", "unit": "القرائية", "q": "في القراءة المتعمقة تسبق خطوة أجب خطوة اسأل.", "ans": false, "exp": "تأتي الإجابة بعد طرح الأسئلة وقراءة النص."},
+                    {"type": "tf", "unit": "القرائية", "q": "يكفي بعد القراءة التحقق من عدد الإجابات دون التأكد من صحتها.", "ans": false, "exp": "ينبغي التحقق من اكتمالها وصحتها."},
+                    {"type": "tf", "unit": "النحوية", "q": "صار من الأفعال الناسخة الدالة على التحول.", "ans": true, "exp": "مثل صار الماء ثلجًا."},
+                    {"type": "tf", "unit": "النحوية", "q": "في (ليتَ الجوَّ جميلٌ)، كلمة جميل خبر منصوب.", "ans": false, "exp": "خبر ليت مرفوع."}
+                ]
+            },
+        };
+
+        /* ================== دمج جميع النماذج معاً في بنك واحد مختلط (200 سؤال) ================== */
+        function buildCombinedShuffledBank() {
+            const allRaw = [
+                ...modelsRegistry.practice70.data,
+                ...modelsRegistry.exam40.data,
+                ...modelsRegistry.exam60.data,
+                ...modelsRegistry.exam100.data
+            ];
+            const mcqs = allRaw.filter(q => q.type === "mcq");
+            const tfs = allRaw.filter(q => q.type === "tf");
+
+            // خلط ثابت (Deterministic) أو عشوائي بحيث لا تظهر النماذج متتابعة
+            let seed = 27122026;
+            const nextRandom = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+            const shuffle = (arr) => {
+                const copy = [...arr];
+                for (let i = copy.length - 1; i > 0; i--) {
+                    const j = Math.floor(nextRandom() * (i + 1));
+                    [copy[i], copy[j]] = [copy[j], copy[i]];
+                }
+                return copy;
+            };
+
+            return {
+                title: "بنك الأسئلة الشامل (200 سؤال)",
+                mcqCount: mcqs.length,
+                data: [...shuffle(mcqs), ...shuffle(tfs)]
+            };
+        }
+
+        modelsRegistry.combined = buildCombinedShuffledBank();
+
+        // حالة التدريب
+        let currentModelKey = "combined";
+        let activeQuestions = modelsRegistry.combined.data;
+        let currentIndex = 0;
+        let allAnswers = { combined: {} };
+        let userAnswers = allAnswers.combined;
+        let soundEnabled = true;
+        let audioCtx = null;
+        let confettiParticles = [];
+        let confettiAnimId = null;
+
+        const letters = ["أ", "ب", "ج", "د"];
+
+        function getAudioCtx() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) audioCtx = new AudioContextClass();
+            }
+            if (audioCtx && audioCtx.state === "suspended") {
+                audioCtx.resume().catch(() => {});
+            }
+            return audioCtx;
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const btn = document.getElementById("soundToggleBtn");
+            if (btn) btn.textContent = soundEnabled ? "🔊" : "🔇";
+        }
+
+        /* صوت تصفيق + نغمة تشجيعية عند الإجابة الصحيحة */
+        function playApplauseSound() {
+            if (!soundEnabled) return;
+            try {
+                const ctx = getAudioCtx();
+                if (!ctx) return;
+                const now = ctx.currentTime;
+
+                // نغمة فوز مشرقة
+                [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = "triangle";
+                    osc.frequency.setValueAtTime(freq, now + i * 0.06);
+                    gain.gain.setValueAtTime(0.08, now + i * 0.06);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.25);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now + i * 0.06);
+                    osc.stop(now + i * 0.06 + 0.26);
+                });
+
+                // محاكاة صوت التصفيق (عدة صفقات متتابعة من الضوضاء المفلترة)
+                const bufferSize = Math.floor(ctx.sampleRate * 0.07);
+                const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+                const output = noiseBuffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    output[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.018));
+                }
+
+                for (let c = 0; c < 14; c++) {
+                    const start = now + c * 0.055 + Math.random() * 0.03;
+                    const src = ctx.createBufferSource();
+                    src.buffer = noiseBuffer;
+
+                    const filter = ctx.createBiquadFilter();
+                    filter.type = "bandpass";
+                    filter.frequency.value = 1100 + Math.random() * 900;
+                    filter.Q.value = 1.4;
+
+                    const gain = ctx.createGain();
+                    gain.gain.setValueAtTime(0.18 + Math.random() * 0.1, start);
+                    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.065);
+
+                    src.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(ctx.destination);
+                    src.start(start);
+                }
+            } catch (e) {}
+        }
+
+        /* صوت تنبيه لطيف عند الإجابة الخاطئة */
+        function playWrongSound() {
+            if (!soundEnabled) return;
+            try {
+                const ctx = getAudioCtx();
+                if (!ctx) return;
+                const now = ctx.currentTime;
+                [240, 190].forEach((freq, i) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = "sawtooth";
+                    osc.frequency.setValueAtTime(freq, now + i * 0.14);
+                    gain.gain.setValueAtTime(0.07, now + i * 0.14);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.14 + 0.18);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now + i * 0.14);
+                    osc.stop(now + i * 0.14 + 0.19);
+                });
+            } catch (e) {}
+        }
+
+        /* إطلاق ورق ملوّن متناثر (Confetti) عند الإجابة الصحيحة */
+        function launchConfetti() {
+            const canvas = document.getElementById("confettiCanvas");
+            if (!canvas) return;
+            const ctx = canvas.getContext("2d");
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const colors = ["#10b981", "#f59e0b", "#6366f1", "#ec4899", "#3b82f6", "#fbbf24", "#14b8a6"];
+            for (let i = 0; i < 90; i++) {
+                confettiParticles.push({
+                    x: canvas.width * (0.2 + Math.random() * 0.6),
+                    y: canvas.height * 0.35,
+                    vx: (Math.random() - 0.5) * 14,
+                    vy: -Math.random() * 14 - 5,
+                    size: 6 + Math.random() * 6,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    angle: Math.random() * Math.PI * 2,
+                    spin: (Math.random() - 0.5) * 0.25,
+                    gravity: 0.35,
+                    life: 1
+                });
+            }
+
+            if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
+
+            function animate() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                confettiParticles = confettiParticles.filter(p => p.life > 0.02 && p.y < canvas.height + 30);
+
+                confettiParticles.forEach(p => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += p.gravity;
+                    p.angle += p.spin;
+                    p.life -= 0.011;
+
+                    ctx.save();
+                    ctx.globalAlpha = Math.max(0, p.life);
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate(p.angle);
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65);
+                    ctx.restore();
+                });
+
+                if (confettiParticles.length > 0) {
+                    confettiAnimId = requestAnimationFrame(animate);
+                } else {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    confettiAnimId = null;
+                }
+            }
+            animate();
+        }
+
+        function saveState() {
+            try {
+                allAnswers[currentModelKey] = userAnswers;
+                localStorage.setItem("kifayat_curriculum_200_v5", JSON.stringify(allAnswers));
+            } catch (e) {}
+        }
+
+        function loadState() {
+            try {
+                const saved = localStorage.getItem("kifayat_curriculum_200_v5");
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (parsed && typeof parsed === "object") {
+                        allAnswers = { practice70: {}, exam40: {}, exam60: {}, exam100: {}, ...parsed };
+                    }
+                }
+                userAnswers = allAnswers[currentModelKey] || {};
+            } catch (e) {}
+        }
+
+        function switchModel(key) {
+            if (!modelsRegistry[key]) return;
+            currentModelKey = key;
+            activeQuestions = modelsRegistry[key].data;
+            userAnswers = allAnswers[key] || {};
+            currentIndex = 0;
+
+            Object.keys(modelsRegistry).forEach(k => {
+                const btn = document.getElementById(`modelBtn-${k}`);
+                if (!btn) return;
+                btn.className = k === key
+                    ? "px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-indigo-600 text-white shadow transition"
+                    : "px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition";
+            });
+
+            const mcqCount = modelsRegistry[key].mcqCount;
+            const total = activeQuestions.length;
+            const tabMcq = document.getElementById("tabMcq");
+            const tabTf = document.getElementById("tabTf");
+            if (tabMcq) tabMcq.textContent = `القسم الأول: اختيار من متعدد (1 - ${mcqCount})`;
+            if (tabTf) {
+                tabTf.textContent = `القسم الثاني: صح أم خطأ (${mcqCount + 1} - ${total})`;
+                tabTf.onclick = () => jumpToIndex(mcqCount);
+            }
+            const mapCountBtn = document.getElementById("mapCountBtn");
+            if (mapCountBtn) mapCountBtn.textContent = `عرض كل الأرقام (${total})`;
+            const mapMcqTitle = document.getElementById("mapMcqTitle");
+            const mapTfTitle = document.getElementById("mapTfTitle");
+            if (mapMcqTitle) mapMcqTitle.textContent = `القسم الأول: اختيار من متعدد (1 - ${mcqCount})`;
+            if (mapTfTitle) mapTfTitle.textContent = `القسم الثاني: صح أم خطأ (${mcqCount + 1} - ${total})`;
+
+            renderCurrentQuestion();
+        }
+
+        function renderCurrentQuestion() {
+            document.getElementById("quizCard").classList.remove("hidden");
+            document.getElementById("summaryScreen").classList.add("hidden");
+
+            const q = activeQuestions[currentIndex];
+            const isMcq = q.type === "mcq";
+
+            // تحديث الشارات العلوية
+            document.getElementById("qBadge").textContent = `سؤال ${currentIndex + 1} من ${activeQuestions.length}`;
+            document.getElementById("qUnitBadge").textContent = `الوحدة ${q.unit}`;
+            document.getElementById("qTypeBadge").textContent = isMcq ? "اختيار من متعدد" : "صح أم خطأ";
+            document.getElementById("questionText").textContent = q.q;
+
+            // تفعيل التبويب المناسب
+            const tabMcq = document.getElementById("tabMcq");
+            const tabTf = document.getElementById("tabTf");
+            if (isMcq) {
+                tabMcq.className = "px-4 py-2 rounded-xl font-bold text-sm transition bg-white text-indigo-700 shadow-md border-2 border-indigo-500";
+                tabTf.className = "px-4 py-2 rounded-xl font-bold text-sm transition bg-white/80 text-slate-700 hover:bg-white shadow";
+            } else {
+                tabTf.className = "px-4 py-2 rounded-xl font-bold text-sm transition bg-white text-purple-700 shadow-md border-2 border-purple-500";
+                tabMcq.className = "px-4 py-2 rounded-xl font-bold text-sm transition bg-white/80 text-slate-700 hover:bg-white shadow";
+            }
+
+            // توليد الخيارات
+            const container = document.getElementById("optionsContainer");
+            container.innerHTML = "";
+            const answeredVal = userAnswers[currentIndex];
+            const hasAnswered = answeredVal !== undefined;
+
+            if (isMcq) {
+                container.className = "grid grid-cols-1 gap-3";
+                q.opts.forEach((optText, oIdx) => {
+                    const btn = document.createElement("button");
+                    btn.type = "button";
+                    btn.disabled = hasAnswered;
+
+                    let styleClass = "bg-slate-50 border-slate-200 text-slate-800 hover:border-indigo-400 hover:bg-indigo-50";
+                    if (hasAnswered) {
+                        if (oIdx === q.ans) {
+                            styleClass = "bg-emerald-50 border-emerald-500 text-emerald-900 ring-2 ring-emerald-300";
+                        } else if (oIdx === answeredVal && answeredVal !== q.ans) {
+                            styleClass = "bg-rose-50 border-rose-500 text-rose-900";
+                        } else {
+                            styleClass = "bg-slate-50 border-slate-200 text-slate-400 opacity-75";
+                        }
+                    }
+
+                    btn.className = `opt-btn w-full text-right p-4 rounded-2xl border-2 font-bold text-sm sm:text-base flex items-center gap-3 ${styleClass}`;
+                    btn.innerHTML = `
+                        <span class="w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-sm font-black ${hasAnswered && oIdx === q.ans ? 'bg-emerald-500 text-white' : (hasAnswered && oIdx === answeredVal ? 'bg-rose-500 text-white' : 'bg-indigo-100 text-indigo-700')}">
+                            ${letters[oIdx]}
+                        </span>
+                        <span>${optText}</span>
+                    `;
+                    btn.onclick = () => selectAnswer(oIdx);
+                    container.appendChild(btn);
+                });
+            } else {
+                container.className = "grid grid-cols-1 sm:grid-cols-2 gap-4";
+                [
+                    { val: true, label: "صح ( ✓ )", color: "emerald" },
+                    { val: false, label: "خطأ ( ✗ )", color: "rose" }
+                ].forEach(choice => {
+                    const btn = document.createElement("button");
+                    btn.type = "button";
+                    btn.disabled = hasAnswered;
+
+                    let styleClass = "bg-slate-50 border-slate-200 text-slate-800 hover:border-purple-400 hover:bg-purple-50";
+                    if (hasAnswered) {
+                        if (choice.val === q.ans) {
+                            styleClass = "bg-emerald-50 border-emerald-500 text-emerald-900 ring-2 ring-emerald-300";
+                        } else if (choice.val === answeredVal && answeredVal !== q.ans) {
+                            styleClass = "bg-rose-50 border-rose-500 text-rose-900";
+                        } else {
+                            styleClass = "bg-slate-50 border-slate-200 text-slate-400 opacity-75";
+                        }
+                    }
+
+                    btn.className = `opt-btn w-full p-5 rounded-2xl border-2 font-black text-lg flex items-center justify-center gap-2 ${styleClass}`;
+                    btn.textContent = choice.label;
+                    btn.onclick = () => selectAnswer(choice.val);
+                    container.appendChild(btn);
+                });
+            }
+
+            // صندوق الشرح والتغذية الراجعة
+            const fbBox = document.getElementById("feedbackBox");
+            if (hasAnswered) {
+                const isCorrect = answeredVal === q.ans;
+                fbBox.classList.remove("hidden");
+                fbBox.className = `mt-5 p-4 rounded-2xl border-2 text-sm sm:text-base font-bold fade-in ${isCorrect ? 'bg-emerald-50 border-emerald-400 text-emerald-900' : 'bg-rose-50 border-rose-400 text-rose-900'}`;
+                document.getElementById("feedbackTitle").textContent = isCorrect ? "🎉 إجابة صحيحة! أحسنت" : "💡 إجابة غير صحيحة، لا بأس!";
+                document.getElementById("feedbackDesc").textContent = q.exp;
+            } else {
+                fbBox.classList.add("hidden");
+            }
+
+            // أزرار السابق والتالي
+            document.getElementById("prevBtn").disabled = currentIndex === 0;
+            document.getElementById("nextBtn").textContent = currentIndex === activeQuestions.length - 1 ? "عرض التقرير 📊" : "التالي ⬅";
+
+            updateStats();
+        }
+
+        function selectAnswer(val) {
+            if (userAnswers[currentIndex] !== undefined) return;
+            const q = activeQuestions[currentIndex];
+            const isCorrect = val === q.ans;
+            userAnswers[currentIndex] = val;
+            saveState();
+
+            if (isCorrect) {
+                playApplauseSound();
+                launchConfetti();
+            } else {
+                playWrongSound();
+            }
+
+            renderCurrentQuestion();
+        }
+
+        function nextQuestion() {
+            if (currentIndex < activeQuestions.length - 1) {
+                currentIndex++;
+                renderCurrentQuestion();
+            } else {
+                showSummaryScreen();
+            }
+        }
+
+        function prevQuestion() {
+            if (currentIndex > 0) {
+                currentIndex--;
+                renderCurrentQuestion();
+            }
+        }
+
+        function jumpToIndex(idx) {
+            currentIndex = idx;
+            closeMapModal();
+            renderCurrentQuestion();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        function updateStats() {
+            const total = activeQuestions.length;
+            let answered = 0;
+            let correct = 0;
+            let wrong = 0;
+
+            activeQuestions.forEach((q, idx) => {
+                if (userAnswers[idx] !== undefined) {
+                    answered++;
+                    if (userAnswers[idx] === q.ans) correct++;
+                    else wrong++;
+                }
+            });
+
+            const pct = Math.round((answered / total) * 100);
+            document.getElementById("statAnswered").textContent = answered;
+            const statTotal = document.getElementById("statTotal");
+            if (statTotal) statTotal.textContent = total;
+            document.getElementById("statCorrect").textContent = correct;
+            document.getElementById("statWrong").textContent = wrong;
+            document.getElementById("progressPct").textContent = `${pct}%`;
+            document.getElementById("progressBar").style.width = `${pct}%`;
+        }
+
+        function showSummaryScreen() {
+            document.getElementById("quizCard").classList.add("hidden");
+            document.getElementById("summaryScreen").classList.remove("hidden");
+
+            let answered = 0;
+            let correct = 0;
+            let wrong = 0;
+            activeQuestions.forEach((q, idx) => {
+                if (userAnswers[idx] !== undefined) {
+                    answered++;
+                    if (userAnswers[idx] === q.ans) correct++;
+                    else wrong++;
+                }
+            });
+
+            const pct = answered > 0 ? Math.round((correct / activeQuestions.length) * 100) : 0;
+            document.getElementById("sumAnswered").textContent = answered;
+            document.getElementById("sumCorrect").textContent = correct;
+            document.getElementById("sumWrong").textContent = wrong;
+            document.getElementById("sumPercent").textContent = `${pct}%`;
+
+            let msg = "واصل التدريب والمراجعة وستصل إلى الإتقان الكامل بإذن الله!";
+            if (pct >= 90) msg = "🌟 أداء رائع ومتميز جداً! أنت مستعد تماماً للاختبار.";
+            else if (pct >= 75) msg = "👏 مستوى جيد جداً! راجع الأسئلة الحمراء من خريطة الأسئلة لتثبيت المعلومة.";
+            else if (pct >= 50) msg = "👍 بداية طيبة! يُنصح بمراجعة الأخطاء وإعادة المحاولة.";
+            document.getElementById("sumMessage").textContent = msg;
+
+            renderReviewList("all");
+        }
+
+        /* عرض قائمة ملخص الإجابات مع التغذية الراجعة وأزرار التصفية */
+        function renderReviewList(filter = "all") {
+            const container = document.getElementById("reviewListContainer");
+            if (!container) return;
+
+            const btnAll = document.getElementById("filterAllBtn");
+            const btnWrong = document.getElementById("filterWrongBtn");
+            const btnCorrect = document.getElementById("filterCorrectBtn");
+            if (btnAll && btnWrong && btnCorrect) {
+                btnAll.className = filter === "all"
+                    ? "px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 text-white shadow transition"
+                    : "px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition";
+                btnWrong.className = filter === "wrong"
+                    ? "px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-rose-600 text-white shadow transition"
+                    : "px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-rose-100 text-rose-800 hover:bg-rose-200 transition";
+                btnCorrect.className = filter === "correct"
+                    ? "px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 text-white shadow transition"
+                    : "px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-100 text-emerald-800 hover:bg-emerald-200 transition";
+            }
+
+            const formatAnswerText = (q, val) => {
+                if (q.type === "mcq") return q.opts[val] ?? "—";
+                return val === true ? "صح ( ✓ )" : (val === false ? "خطأ ( ✗ )" : "—");
+            };
+
+            const items = [];
+            activeQuestions.forEach((q, idx) => {
+                const uVal = userAnswers[idx];
+                if (uVal === undefined) return;
+                const isCorrect = uVal === q.ans;
+                if (filter === "wrong" && isCorrect) return;
+                if (filter === "correct" && !isCorrect) return;
+                items.push({ q, idx, uVal, isCorrect });
+            });
+
+            if (items.length === 0) {
+                container.innerHTML = `<div class="p-6 text-center text-slate-500 font-bold bg-slate-50 rounded-2xl border border-slate-200">لا توجد أسئلة مطابقة لهذا التصنيف حالياً.</div>`;
+                return;
+            }
+
+            container.innerHTML = items.map(({ q, idx, uVal, isCorrect }) => `
+                <div class="p-4 rounded-2xl border-2 ${isCorrect ? 'bg-emerald-50/70 border-emerald-300' : 'bg-rose-50/70 border-rose-300'}">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <div class="flex items-center gap-2">
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-black ${isCorrect ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}">
+                                سؤال ${idx + 1}
+                            </span>
+                            <span class="text-xs font-bold text-slate-600 bg-white/80 px-2.5 py-0.5 rounded-full">الوحدة ${q.unit}</span>
+                        </div>
+                        <span class="text-xs font-extrabold ${isCorrect ? 'text-emerald-700' : 'text-rose-700'}">
+                            ${isCorrect ? '✅ إجابة صحيحة' : '❌ إجابة خاطئة'}
+                        </span>
+                    </div>
+                    <p class="font-extrabold text-slate-900 text-sm sm:text-base mb-2 leading-relaxed">${q.q}</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs sm:text-sm mb-2">
+                        <div class="bg-white/90 rounded-xl p-2.5 border ${isCorrect ? 'border-emerald-200 text-emerald-900' : 'border-rose-200 text-rose-900'}">
+                            <span class="font-bold block text-slate-500 text-xs">إجابتك:</span>
+                            <span class="font-extrabold">${formatAnswerText(q, uVal)}</span>
+                        </div>
+                        ${!isCorrect ? `
+                        <div class="bg-emerald-50 rounded-xl p-2.5 border border-emerald-300 text-emerald-900">
+                            <span class="font-bold block text-emerald-700 text-xs">الإجابة الصحيحة:</span>
+                            <span class="font-extrabold">${formatAnswerText(q, q.ans)}</span>
+                        </div>` : ''}
+                    </div>
+                    <div class="text-xs sm:text-sm font-medium text-slate-700 bg-white/80 rounded-xl p-2.5 border border-slate-200">
+                        <strong class="text-indigo-700">💡 التغذية الراجعة:</strong> ${q.exp}
+                    </div>
+                </div>
+            `).join("");
+        }
+
+        function resumeQuiz() {
+            renderCurrentQuestion();
+        }
+
+        function openMapModal() {
+            const mcqGrid = document.getElementById("mapMcqGrid");
+            const tfGrid = document.getElementById("mapTfGrid");
+            mcqGrid.innerHTML = "";
+            tfGrid.innerHTML = "";
+            const mcqCount = modelsRegistry[currentModelKey].mcqCount;
+
+            activeQuestions.forEach((q, idx) => {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.textContent = idx + 1;
+
+                let cls = "bg-slate-100 border-slate-300 text-slate-700";
+                if (idx === currentIndex) {
+                    cls = "bg-indigo-600 border-indigo-700 text-white ring-2 ring-indigo-300";
+                } else if (userAnswers[idx] !== undefined) {
+                    cls = userAnswers[idx] === q.ans
+                        ? "bg-emerald-500 border-emerald-600 text-white"
+                        : "bg-rose-500 border-rose-600 text-white";
+                }
+
+                btn.className = `h-10 rounded-xl border-2 font-black text-sm transition hover:scale-105 ${cls}`;
+                btn.onclick = () => jumpToIndex(idx);
+
+                if (idx < mcqCount) mcqGrid.appendChild(btn);
+                else tfGrid.appendChild(btn);
+            });
+
+            document.getElementById("mapModal").classList.remove("hidden");
+            document.getElementById("mapModal").classList.add("flex");
+        }
+
+        function closeMapModal() {
+            document.getElementById("mapModal").classList.add("hidden");
+            document.getElementById("mapModal").classList.remove("flex");
+        }
+
+        function confirmRestart() {
+            document.getElementById("restartModal").classList.remove("hidden");
+            document.getElementById("restartModal").classList.add("flex");
+        }
+
+        function closeRestartModal() {
+            document.getElementById("restartModal").classList.add("hidden");
+            document.getElementById("restartModal").classList.remove("flex");
+        }
+
+        function restartQuiz() {
+            userAnswers = {};
+            allAnswers[currentModelKey] = {};
+            currentIndex = 0;
+            saveState();
+            closeRestartModal();
+            renderCurrentQuestion();
+        }
+
+        // دعم أسهم لوحة المفاتيح للتنقل السريع
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "ArrowLeft") nextQuestion();
+            else if (e.key === "ArrowRight") prevQuestion();
+        });
+
+        window.addEventListener("DOMContentLoaded", () => {
+            loadState();
+            switchModel("combined");
+        });
+    </script>
+</body>
+</html>
